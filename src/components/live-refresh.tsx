@@ -14,7 +14,8 @@ export function LiveRefresh({ tables, filter, poll = 20 }: { tables: string[]; f
   useEffect(() => {
     let timer: ReturnType<typeof setTimeout> | undefined
     const refresh = () => {
-      if (timer) return
+      // A refresh that fails while offline would make Next reload the whole page.
+      if (timer || !navigator.onLine) return
       timer = setTimeout(() => { timer = undefined; last.current = Date.now(); router.refresh() }, Math.max(80, 350 - (Date.now() - last.current)))
     }
     const client = browserDb()

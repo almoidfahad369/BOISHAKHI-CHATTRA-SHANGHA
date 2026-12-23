@@ -16,8 +16,8 @@ export async function seedDemo(db) {
 
   // ---------- staff ----------
   const users = {}
-  for (const [key, label] of Object.entries({ super_admin: 'ডেমো সুপার অ্যাডমিন', executive_admin: 'ডেমো এক্সিকিউটিভ', sports_admin: 'ডেমো স্পোর্টস', tournament_admin: 'ডেমো টুর্নামেন্ট', finance_admin: 'ডেমো ফাইন্যান্স', member_admin: 'ডেমো মেম্বার অ্যাডমিন', content_admin: 'ডেমো কনটেন্ট' })) {
-    const u = await createAuthUser(db, { email: `${key.replace('_admin', '')}@demo.local`, password: DEMO_PASSWORD, user_metadata: { full_name: label, contact_email: `${key.replace('_admin', '')}@demo.local` } })
+  for (const [key, label] of Object.entries({ super_admin: 'ডেমো সুপার অ্যাডমিন', executive_admin: 'ডেমো এক্সিকিউটিভ', sports_admin: 'ডেমো স্পোর্টস', tournament_admin: 'ডেমো টুর্নামেন্ট', finance_admin: 'ডেমো ফাইন্যান্স', member_admin: 'ডেমো মেম্বার অ্যাডমিন', content_admin: 'ডেমো কনটেন্ট', bpl_admin: 'ডেমো BPL অ্যাডমিন', match_scorer: 'ডেমো স্কোরার' })) {
+    const u = await createAuthUser(db, { email: `${key.replace(/_admin|match_/, '')}@demo.local`, password: DEMO_PASSWORD, user_metadata: { full_name: label, contact_email: `${key.replace(/_admin|match_/, '')}@demo.local` } })
     users[key] = u.id
     await raw('insert into user_roles (user_id, role_id) select $1, id from roles where key = $2', [u.id, key])
   }
@@ -179,5 +179,35 @@ export async function seedDemo(db) {
   await admin("insert into tournaments (sport_key, name_bn, name_en, year, format, status, start_date, registration_deadline, venue_id, budget_cap, description_bn, description_en) values ('cricket', 'বৈশাখী টি-টেন কাপ ২০২৭', 'Boishakhi T10 Cup 2027', 2027, 'league', 'registration', '2027-04-14', '2027-03-31 23:59+06', $1, 0, 'খেলোয়াড় নিবন্ধন চলছে।', 'Player registration is open.')", [venue.id])
   const [sprint] = await admin("insert into tournaments (sport_key, name_bn, name_en, year, format, status, start_date) values ('athletics', 'বার্ষিক ক্রীড়া দিবস ২০২৬', 'Annual Sports Day 2026', 2026, 'event', 'completed', '2026-03-26') returning id")
   await admin("insert into tournament_results (tournament_id, event_name, position, participant_name, performance) values ($1, '১০০ মিটার দৌড়', 1, 'শান্ত মিয়া', '১১.৯ সেকেন্ড'), ($1, '১০০ মিটার দৌড়', 2, 'ফাহিম সরকার', '১২.৩ সেকেন্ড'), ($1, 'দীর্ঘ লাফ', 1, 'আশিক হোসেন', '৫.৮ মিটার')", [sprint.id])
+
+  // ---------- BPL ----------
+  const [bpl] = await admin("insert into bpl_seasons (name, name_en, year, settings_json) values ('বৈশাখী প্রিমিয়ার লিগ ২০২৬', 'Boishakhi Premier League 2026', 2026, $1) returning id", [{ registration_open: true, registration_deadline: '2027-01-15', squad_max: 8, team_budget: 50000 }])
+  await admin('select bpl_activate_season($1)', [bpl.id]); await admin('update bpl_settings set players_per_side = 6, overs_per_match = 5 where season_id = $1', [bpl.id])
+  const roles = ['batsman', 'bowler', 'all_rounder', 'wicket_keeper']; const applied = []
+  for (let i = 0; i < 25; i++) applied.push((await asRole(db, 'authenticated', members[i].user, async (tx) => (await tx.query('select bpl_apply($1::jsonb) as id', [JSON.stringify({ playing_role: roles[i % 4], batting_style: i % 5 ? 'right' : 'left', bowling_style: i % 4 === 1 ? 'right_fast' : i % 4 === 2 ? 'left_spin' : 'none', experience: i % 3 ? '' : 'কলেজ দলে তিন বছর খেলেছি।' })])).rows))[0].id)
+  await admin('select bpl_review_applications($1, true)', [applied.slice(0, 21)]); await admin('select bpl_review_applications($1, false, $2)', [[applied[21]], 'এই ভূমিকার কোটা পূর্ণ হয়ে গেছে'])
+  const squads = []
+  for (const [k, [bn, en, short, color]] of [['রাজধলা রয়্যালস', 'Rajdhala Royals', 'RR', '#0B6E2E'], ['কংস কিংস', 'Kangsha Kings', 'KK', '#D90429'], ['পূর্বধলা প্যান্থার্স', 'Purbadhala Panthers', 'PP', '#1D4E89']].entries()) {
+    const [team] = await admin('insert into bpl_teams (season_id, name, name_en, short_name, color, purse_budget) values ($1, $2, $3, $4, $5, 50000) returning id', [bpl.id, bn, en, short, color])
+    const own = await raw('select id from bpl_players where application_id = any($1) order by name_bn', [applied.slice(k * 6, k * 6 + 6)])
+    for (const [n, p] of own.entries()) await admin('update bpl_players set team_id = $1, price = $2, jersey_no = $3 where id = $4', [team.id, 2000 + Math.floor(rnd() * 8) * 500, n * 7 + 3, p.id])
+    await admin('update bpl_teams set captain_player_id = $1 where id = $2', [own[0].id, team.id]); squads.push({ id: team.id, players: own.map((p) => p.id) })
+  }
+  const [cup] = await admin("insert into bpl_tournaments (season_id, name, name_en, format, overs_per_match) values ($1, 'লিগ পর্ব', 'League stage', 'round_robin', 5) returning id", [bpl.id])
+  for (const [n, [x, y]] of [[0, 1], [1, 2], [0, 2]].entries()) {
+    const [a, b] = [squads[x], squads[y]]; const [m] = await admin("insert into bpl_matches (tournament_id, match_no, stage, group_name, team_a_id, team_b_id, venue, umpire_id, match_datetime) values ($1, $2, 'group', 'A', $3, $4, 'কলেজ মাঠ, পূর্বধলা', $5, $6) returning id", [cup.id, n + 1, a.id, b.id, members[26].id, `2026-12-${22 + n} 15:00+06`])
+    await admin("select bpl_assign_scorer($1, $2, 'primary')", [m.id, users.match_scorer])
+    if (n === 2) continue
+    await admin("select bpl_start_match($1, $2, 'bat')", [m.id, a.id])
+    for (const [bat, bowl] of n ? [[a, b]] : [[a, b], [b, a]]) {
+      let next = 2; let s = (await admin('select bpl_start_innings($1, $2, $3, $4, $5) as s', [m.id, bat.id, bat.players[0], bat.players[1], bowl.players[0]]))[0].s
+      for (let k = 0; !s.innings.is_closed && !(n && k > 15); k++) {
+        if (!s.innings.bowler_id) s = (await admin('select bpl_end_over($1, $2) as s', [m.id, bowl.players[(s.innings.legal_balls / 6) % 5]]))[0].s
+        const r = rnd(); const out = r < 0.08 && next < 6
+        s = (await admin('select bpl_record_ball($1, $2::jsonb) as s', [m.id, JSON.stringify({ client_uuid: crypto.randomUUID(), ...(out ? { wicket_type: r < 0.04 ? 'bowled' : 'caught', fielder_id: r < 0.04 ? null : bowl.players[5], next_batter_id: bat.players[next++] } : r < 0.15 ? { extra_type: 'wide' } : { runs: pick([0, 1, 1, 1, 2, 4, 6]) }) })]))[0].s
+      }
+    }
+    if (!n) { const [w] = await raw('select winner_team_id from bpl_matches where id = $1', [m.id]); if (w.winner_team_id) await admin("select bpl_declare_result($1, (select result_json || jsonb_build_object('mom_player_id', $2::text) from bpl_matches where id = $1))", [m.id, squads.find((q) => q.id === w.winner_team_id).players[0]]) }
+  }
   await raw("update notification_outbox set status = 'sent', sent_at = now()")
 }

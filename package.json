@@ -16,6 +16,7 @@
     "admin:create": "node scripts/create-super-admin.mjs"
   },
   "dependencies": {
+    "@expo-google-fonts/hind-siliguri": "^0.4.1",
     "@fontsource-variable/anek-bangla": "^5.3.1",
     "@fontsource/hind-siliguri": "^5.3.1",
     "@hookform/resolvers": "^7.0.26",
@@ -28,6 +29,7 @@
     "jspdf": "^4.2.1",
     "lucide-react": "^1.96.0",
     "next": "^16.5.3",
+    "pdfkit": "^0.21.0",
     "qrcode": "^1.5.4",
     "radix-ui": "^1.9.1",
     "react": "^19.3.1",
@@ -37,12 +39,14 @@
     "server-only": "^0.0.1",
     "sonner": "^2.0.8",
     "tailwind-merge": "^3.7.3",
+    "write-excel-file": "^4.1.23",
     "zod": "^4.6.7"
   },
   "devDependencies": {
     "@electric-sql/pglite": "^0.6.4",
     "@tailwindcss/postcss": "^4.3.5",
     "@types/node": "^26.6.12",
+    "@types/pdfkit": "^0.17.7",
     "@types/qrcode": "^1.5.6",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",

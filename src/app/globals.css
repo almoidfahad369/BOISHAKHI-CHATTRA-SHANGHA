@@ -50,6 +50,10 @@
   color: var(--fg);
 }
 
+/* BPL module accents, used only inside /admin/bpl */
+.bpl { --bpl-green: #0b6e2e; --bpl-night: #06351a; --bpl-red: #d90429; --bpl-gold: #ffd166; }
+.bpl-stripe { height: 5px; background: linear-gradient(90deg, var(--bpl-green) 0 55%, var(--bpl-red) 55% 80%, var(--bpl-gold) 80%); }
+
 @layer base {
   * { border-color: var(--line); }
   html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }

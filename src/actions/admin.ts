@@ -43,7 +43,7 @@ export async function deleteRecord(key: string, id: string): Promise<ActionResul
 }
 
 export async function uploadMedia(form: FormData): Promise<ActionResult<string>> {
-  const access = await guard('content.manage', 'notices.manage', 'committee.manage', 'club.manage', 'tournaments.manage', 'sports.manage', 'finance.manage')
+  const access = await guard('content.manage', 'notices.manage', 'committee.manage', 'club.manage', 'tournaments.manage', 'sports.manage', 'finance.manage', 'bpl.manage')
   if (!access) return failCode('FORBIDDEN')
   let file
   try { file = await inspectFile(form.get('file')) } catch { return failCode('FILE_INVALID') }

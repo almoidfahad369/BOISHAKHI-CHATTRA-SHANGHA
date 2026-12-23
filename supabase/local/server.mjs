@@ -75,7 +75,7 @@ async function auth(req, res, path, url, who) {
     const id = path.split('/')[2]
     if (req.method === 'POST') {
       try { return json(res, 200, userJson(await createAuthUser(db, body))) } catch (e) {
-        return json(res, 422, { code: /auth/.test(e.table ?? '') || /users_email/.test(e.message) ? 'email_exists' : 'unexpected_failure', msg: e.message })
+        const code = /users_email/.test(e.message) ? 'email_exists' : 'unexpected_failure'; return json(res, 422, { code, error_code: code, msg: e.message })
       }
     }
     if (req.method === 'DELETE') { await db.query('delete from auth.users where id = $1', [id]); return json(res, 200, {}) }
@@ -130,7 +130,7 @@ async function rest(req, res, path, url, who) {
     const list = Object.entries(body ?? {}).map(([k, v]) => {
       const type = meta.types[meta.proargnames.indexOf(k)]
       if (!type) throw Object.assign(new Error(`unknown argument ${k}`), { code: 'PGRST202' })
-      args.push(v !== null && typeof v === 'object' ? JSON.stringify(v) : v === null ? null : String(v)); return `${ident(k)} => $${args.length}::text::${type}`
+      args.push(Array.isArray(v) && type.endsWith('[]') ? `{${v.map((x) => JSON.stringify(String(x))).join(',')}}` : v !== null && typeof v === 'object' ? JSON.stringify(v) : v === null ? null : String(v)); return `${ident(k)} => $${args.length}::text::${type}`
     })
     const out = await asRole(db, who.role, who.sub, (tx) => tx.query(`select to_jsonb(f) as value from public.${ident(fn)}(${list.join(', ')}) f`, args))
     if (meta.proretset) return reply(out.rows.map((r) => r.value))
@@ -235,7 +235,7 @@ const server = createServer(async (req, res) => {
 })
 
 // ---------- realtime (postgres_changes) ----------
-const RT = ['auction_state', 'auction_bids', 'tournament_players', 'matches', 'innings', 'deliveries', 'match_events', 'notifications']
+const RT = ['auction_state', 'auction_bids', 'tournament_players', 'matches', 'innings', 'deliveries', 'match_events', 'notifications', 'bpl_matches', 'bpl_innings', 'bpl_balls']
 await db.exec(`create or replace function auth.rt_notify() returns trigger language plpgsql as $$ declare r jsonb := to_jsonb(coalesce(new, old)); begin
   perform pg_notify('rt', jsonb_build_object('table', tg_table_name, 'type', tg_op, 'record', jsonb_build_object('id', r->'id', 'tournament_id', r->'tournament_id', 'match_id', r->'match_id', 'user_id', r->'user_id'))::text); return null; end $$;
   ${RT.map((t) => `drop trigger if exists zz_rt on public.${t}; create trigger zz_rt after insert or update or delete on public.${t} for each row execute function auth.rt_notify();`).join('\n')}`)

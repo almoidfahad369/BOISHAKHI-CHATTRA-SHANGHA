@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import { redirect } from 'next/navigation'
 import { GrowthChart, MoneyChart } from '@/components/admin/charts'
 import { MatchCard } from '@/components/sports/match-card'
 import { Badge, PageHead, Panel, Stat } from '@/components/ui/display'
@@ -12,6 +13,8 @@ import type { Row } from '@/lib/utils'
 const none = { data: [] as Row[], count: 0 }
 export default async function Dashboard({ searchParams }: { searchParams: Promise<{ denied?: string }> }) {
   const [{ t, f }, access, client, q] = await Promise.all([getI18n(), requirePage(), db(), searchParams])
+  // A person whose only staff role is scoring starts on their matches.
+  if (!q.denied && access.roles.every((r) => r === 'member' || r === 'match_scorer')) redirect('/admin/bpl/scoring')
   const members = can(access, 'members.view'); const money = can(access, 'finance.manage', 'reports.view'); const month = todayInDhaka().slice(0, 7)
   const [queue, active, growth, finance, fees, matches, tours, events] = await Promise.all([
     members ? client.from('members').select('*').in('verification_status', ['pending', 'area_verified']).order('created_at').limit(6) : none,

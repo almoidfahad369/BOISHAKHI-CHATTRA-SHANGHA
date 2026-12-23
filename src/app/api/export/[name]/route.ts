@@ -1,4 +1,5 @@
 import { can, getAccess, type Permission } from '@/lib/auth'
+import { csvCell } from '@/lib/files-server'
 import { todayInDhaka } from '@/lib/i18n'
 import { adminDb, db } from '@/lib/supabase/server'
 import type { Row } from '@/lib/utils'
@@ -7,7 +8,8 @@ const LISTS: Record<string, { need: Permission[]; from: string; order: string; c
   members: { need: ['members.view'], from: 'members', order: 'created_at', columns: ['membership_id', 'application_no', 'full_name_bn', 'full_name_en', 'father_name', 'mother_name', 'mobile', 'email', 'dob', 'blood_group', 'profession', 'membership_type', 'full_address', 'verification_status', 'joined_date', 'is_active'] },
   finance: { need: ['finance.manage', 'reports.view'], from: 'finance_ledger', order: 'occurred_on', columns: ['occurred_on', 'receipt_no', 'kind', 'category', 'amount', 'party_bn', 'membership_id', 'method', 'reference', 'description', 'voided_at', 'void_reason'] },
 }
-const TABLES = ['areas', 'users', 'roles', 'role_permissions', 'user_roles', 'members', 'member_change_requests', 'counters', 'club_profile', 'timeline_entries', 'news', 'notices', 'gallery_items', 'committees', 'committee_positions', 'committee_terms', 'committee_assignments', 'events', 'event_rsvps', 'attendance_records', 'feedback', 'sponsors', 'fee_plans', 'member_fees', 'finance_transactions', 'sports', 'venues', 'tournaments', 'teams', 'tournament_players', 'auction_state', 'auction_bids', 'matches', 'innings', 'deliveries', 'match_events', 'tournament_results', 'audit_logs']
+const TABLES = ['areas', 'users', 'roles', 'role_permissions', 'user_roles', 'members', 'member_change_requests', 'counters', 'club_profile', 'timeline_entries', 'news', 'notices', 'gallery_items', 'committees', 'committee_positions', 'committee_terms', 'committee_assignments', 'events', 'event_rsvps', 'attendance_records', 'feedback', 'sponsors', 'fee_plans', 'member_fees', 'finance_transactions', 'sports', 'venues', 'tournaments', 'teams', 'tournament_players', 'auction_state', 'auction_bids', 'matches', 'innings', 'deliveries', 'match_events', 'tournament_results',
+  'bpl_seasons', 'bpl_settings', 'bpl_teams', 'bpl_applications', 'bpl_players', 'bpl_tournaments', 'bpl_scorers', 'bpl_matches', 'bpl_innings', 'bpl_balls', 'bpl_points_table', 'bpl_player_stats', 'bpl_awards', 'bpl_score_audit', 'audit_logs']
 const KEY: Record<string, string[]> = { role_permissions: ['role_id', 'permission'], user_roles: ['user_id', 'role_id'], counters: ['scope', 'year'], event_rsvps: ['event_id', 'member_id'], attendance_records: ['event_id', 'member_id'], sports: ['key'], auction_state: ['tournament_id'] }
 
 type Client = ReturnType<typeof adminDb>
@@ -23,8 +25,6 @@ async function all(client: Client, from: string, order: string[]) {
     if (data.length < 1000) return rows
   }
 }
-/** A leading apostrophe stops spreadsheets from running user text as a formula. */
-const cell = (v: unknown) => { const s = v === null || v === undefined ? '' : String(v); return `"${(/^[=+\-@\t\r]/.test(s) ? `'${s}` : s).replaceAll('"', '""')}"` }
 
 export async function GET(_: Request, { params }: { params: Promise<{ name: string }> }) {
   const [{ name }, access] = await Promise.all([params, getAccess()]); const day = todayInDhaka()
@@ -39,5 +39,5 @@ export async function GET(_: Request, { params }: { params: Promise<{ name: stri
   if (!list) return new Response('Not found', { status: 404 })
   if (!can(access, ...list.need)) return new Response('Forbidden', { status: 403 })
   const rows = await all((await db()) as unknown as Client, list.from, [list.order, 'id'])
-  return file(`\uFEFF${[list.columns.join(','), ...rows.map((r) => list.columns.map((c) => cell(r[c])).join(','))].join('\r\n')}`, 'text/csv', `bcs-${name}-${day}.csv`)
+  return file(`\uFEFF${[list.columns.join(','), ...rows.map((r) => list.columns.map((c) => csvCell(r[c])).join(','))].join('\r\n')}`, 'text/csv', `bcs-${name}-${day}.csv`)
 }

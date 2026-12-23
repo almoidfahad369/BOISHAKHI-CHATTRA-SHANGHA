@@ -2,13 +2,13 @@
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { useState, type ReactNode } from 'react'
-import { ArrowLeftRight, Award, Banknote, Bell, Building2, CalendarDays, ChartColumn, ClipboardCheck, DatabaseBackup, Gavel, Globe, History, House, IdCard, Images, LogOut, MapPin, Megaphone, Menu, MessageSquare, Newspaper, Radio, Send, ShieldCheck, Trophy, UserCog, UserRound, UserRoundCheck, UsersRound, Volleyball, Wallet, X } from 'lucide-react'
+import { ArrowLeftRight, Award, Banknote, Bell, Building2, CalendarDays, ChartColumn, ClipboardCheck, DatabaseBackup, Gavel, Globe, History, House, IdCard, Images, LogOut, MapPin, Medal, Megaphone, Menu, MessageSquare, Newspaper, Radio, Send, ShieldCheck, Trophy, UserCog, UserRound, UserRoundCheck, UsersRound, Volleyball, Wallet, X } from 'lucide-react'
 import { logout } from '@/actions/auth'
 import { cn } from '@/lib/utils'
 import { useI18n } from './i18n-provider'
 import { LanguageToggle } from './language-toggle'
 
-const ICONS = { award: Award, money: Banknote, wallet: Wallet, bell: Bell, building: Building2, calendar: CalendarDays, chart: ChartColumn, attendance: ClipboardCheck, backup: DatabaseBackup, gavel: Gavel, history: History, home: House, card: IdCard, images: Images, pin: MapPin, notice: Megaphone, feedback: MessageSquare, news: Newspaper, live: Radio, send: Send, roles: ShieldCheck, trophy: Trophy, users: UserCog, profile: UserRound, approve: UserRoundCheck, members: UsersRound, sport: Volleyball }
+const ICONS = { award: Award, bpl: Medal, money: Banknote, wallet: Wallet, bell: Bell, building: Building2, calendar: CalendarDays, chart: ChartColumn, attendance: ClipboardCheck, backup: DatabaseBackup, gavel: Gavel, history: History, home: House, card: IdCard, images: Images, pin: MapPin, notice: Megaphone, feedback: MessageSquare, news: Newspaper, live: Radio, send: Send, roles: ShieldCheck, trophy: Trophy, users: UserCog, profile: UserRound, approve: UserRoundCheck, members: UsersRound, sport: Volleyball }
 export type NavItem = { href: string; label: string; icon: keyof typeof ICONS; count?: number }
 export type NavGroup = { title?: string; items: NavItem[] }
 

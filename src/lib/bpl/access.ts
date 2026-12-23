@@ -1,0 +1,9 @@
+import type { Permission } from '@/lib/auth'
+
+/** One table decides who may open each BPL path. The proxy, the pages and the API all read it; the database checks again. */
+const RULES: [prefix: string, need: Permission[]][] = [
+  ['/admin/bpl/settings', ['bpl.settings']], ['/admin/bpl/scorers', ['bpl.settings']], ['/admin/bpl/scoring', ['bpl.manage', 'bpl.score']], ['/admin/bpl', ['bpl.manage']],
+  ['/api/admin/bpl/settings', ['bpl.settings']], ['/api/admin/bpl/scorers', ['bpl.settings']], ['/api/admin/bpl', ['bpl.manage']], ['/api/scorer', ['bpl.manage', 'bpl.score']],
+]
+export const bplNeed = (path: string): Permission[] | null => RULES.find(([p]) => path === p || path.startsWith(`${p}/`))?.[1] ?? null
+export const SEASON_COOKIE = 'bpl-season'

@@ -15,6 +15,10 @@ const config: NextConfig = {
   allowedDevOrigins: ['*.e2b.app'],
   experimental: { serverActions: { bodySizeLimit: '4mb', allowedOrigins: local ? ['*.e2b.app', 'localhost:3000'] : [] } },
   images: { remotePatterns: supabaseHost ? [{ protocol: 'https', hostname: supabaseHost, pathname: '/storage/v1/object/**' }] : [] },
+  serverExternalPackages: ['pdfkit'],
+  outputFileTracingIncludes: { '/api/admin/bpl/**': ['./node_modules/@expo-google-fonts/hind-siliguri/{400Regular,700Bold}/*.ttf', './public/images/logo.png'] },
+  // Older notifications link to a page name that never existed.
+  redirects: async () => [{ source: '/admin/approvals', destination: '/admin/applications', permanent: false }],
   headers: async () => [{ source: '/:path*', headers }],
   // Local development only: the browser reaches the local API through the same origin.
   rewrites: async () => (local ? [{ source: '/supabase-local/:path*', destination: `${local}/:path*` }] : []),

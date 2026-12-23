@@ -32,6 +32,17 @@ export const OPTIONS = {
   feedbackStatus: [['open', 'নতুন', 'Open'], ['in_review', 'বিবেচনাধীন', 'In review'], ['resolved', 'সমাধান হয়েছে', 'Resolved'], ['closed', 'বন্ধ', 'Closed']],
   engine: [['generic', 'সাধারণ (ফলাফল তালিকা)', 'Generic (result list)'], ['cricket', 'ক্রিকেট', 'Cricket'], ['football', 'ফুটবল (গোল)', 'Football (goals)'], ['badminton', 'ব্যাডমিন্টন (সেট)', 'Badminton (sets)']],
   committeeKind: [['executive', 'কার্যনির্বাহী', 'Executive'], ['sub', 'উপ-কমিটি', 'Sub-committee']],
+  bplApplication: [['pending', 'অপেক্ষমাণ', 'Pending'], ['approved', 'অনুমোদিত', 'Approved'], ['rejected', 'প্রত্যাখ্যাত', 'Rejected']],
+  bplRole: [['batsman', 'ব্যাটসম্যান', 'Batsman'], ['bowler', 'বোলার', 'Bowler'], ['all_rounder', 'অলরাউন্ডার', 'All-rounder'], ['wicket_keeper', 'উইকেটরক্ষক', 'Wicket-keeper']],
+  batting: [['right', 'ডানহাতি', 'Right hand'], ['left', 'বাঁহাতি', 'Left hand']],
+  bowling: [['none', 'বোলিং করি না', 'Does not bowl'], ['right_fast', 'ডানহাতি ফাস্ট', 'Right-arm fast'], ['right_medium', 'ডানহাতি মিডিয়াম', 'Right-arm medium'], ['right_spin', 'ডানহাতি স্পিন', 'Right-arm spin'], ['left_fast', 'বাঁহাতি ফাস্ট', 'Left-arm fast'], ['left_medium', 'বাঁহাতি মিডিয়াম', 'Left-arm medium'], ['left_spin', 'বাঁহাতি স্পিন', 'Left-arm spin']],
+  availability: [['available', 'খেলতে প্রস্তুত', 'Available'], ['injured', 'ইনজুরি', 'Injured'], ['unavailable', 'অনুপস্থিত', 'Unavailable'], ['withdrawn', 'প্রত্যাহার', 'Withdrawn']],
+  bplFormat: [['round_robin', 'রাউন্ড রবিন', 'Round robin'], ['knockout', 'নকআউট', 'Knockout'], ['group_knockout', 'গ্রুপ ও নকআউট', 'Groups and knockout']],
+  bplMatch: [['scheduled', 'নির্ধারিত', 'Scheduled'], ['live', 'লাইভ', 'Live'], ['completed', 'সমাপ্ত', 'Completed'], ['locked', 'সমাপ্ত ও লক', 'Completed, locked']],
+  bplResult: [['runs', 'রানে জয়', 'Won by runs'], ['wickets', 'উইকেটে জয়', 'Won by wickets'], ['super_over', 'সুপার ওভারে জয়', 'Won in super over'], ['tie', 'টাই', 'Tie'], ['walkover', 'ওয়াকওভার', 'Walkover'], ['no_result', 'ফল হয়নি', 'No result']],
+  bplAward: [['champion', 'চ্যাম্পিয়ন', 'Champion'], ['runner_up', 'রানার-আপ', 'Runner-up'], ['best_batsman', 'সেরা ব্যাটসম্যান', 'Best Batsman'], ['best_bowler', 'সেরা বোলার', 'Best Bowler'], ['best_all_rounder', 'সেরা অলরাউন্ডার', 'Best All-Rounder']],
+  scorerLevel: [['primary', 'প্রধান স্কোরার', 'Primary scorer'], ['read_only', 'শুধু দেখা', 'View only']],
+  bplAction: [['application_approved', 'আবেদন অনুমোদন', 'Application approved'], ['application_rejected', 'আবেদন প্রত্যাখ্যান', 'Application rejected'], ['ball_undo', 'বল বাতিল', 'Ball undone'], ['ball_corrected', 'বল সংশোধন', 'Ball corrected'], ['innings_ended', 'ইনিংস আগে শেষ', 'Innings ended early'], ['innings_removed', 'ইনিংস বাতিল', 'Innings removed'], ['target_revised', 'লক্ষ্য সংশোধন', 'Target revised'], ['points_override', 'পয়েন্ট নিজে বদল', 'Points changed by hand'], ['points_override_cleared', 'হাতে বদল বাতিল', 'Manual points removed'], ['match_lock', 'ম্যাচ লক', 'Match locked'], ['match_unlock', 'ম্যাচ আনলক', 'Match unlocked'], ['result_declared', 'ফল ঘোষণা', 'Result declared'], ['awards_saved', 'পুরস্কার ঘোষণা', 'Awards saved'], ['settings_changed', 'সেটিংস বদল', 'Settings changed'], ['role_change', 'রোল বদল', 'Role changed'], ['scorer_assigned', 'স্কোরার দায়িত্ব', 'Scorer assigned'], ['scorer_revoked', 'স্কোরার বাতিল', 'Scorer revoked'], ['fixtures_generated', 'সূচি তৈরি', 'Fixtures generated'], ['team_deleted', 'দল মুছে ফেলা', 'Team removed'], ['tournament_deleted', 'টুর্নামেন্ট মুছে ফেলা', 'Tournament deleted'], ['match_deleted', 'ম্যাচ মুছে ফেলা', 'Match deleted'], ['season_activated', 'সিজন চালু', 'Season activated'], ['season_archived', 'সিজন আর্কাইভ', 'Season archived'], ['season_restored', 'সিজন ফেরত', 'Season restored']],
 } satisfies Record<string, Option[]>
 
 export type OptionKey = keyof typeof OPTIONS
@@ -44,5 +55,5 @@ export type Tone = 'green' | 'red' | 'gold' | 'neutral' | 'solid'
 export const TONE: Record<string, Tone> = {
   approved: 'green', paid: 'green', completed: 'neutral', present: 'green', sold: 'green', resolved: 'green', sent: 'green', ongoing: 'green', income: 'green',
   rejected: 'red', overdue: 'red', live: 'solid', absent: 'red', unsold: 'red', failed: 'red', urgent: 'red', cancelled: 'red', expense: 'red',
-  pending: 'gold', area_verified: 'gold', partial: 'gold', due: 'gold', auction: 'gold', registration: 'gold', late: 'gold', open: 'gold', in_review: 'gold', queued: 'gold', registered: 'gold',
+  pending: 'gold', area_verified: 'gold', partial: 'gold', due: 'gold', auction: 'gold', registration: 'gold', late: 'gold', open: 'gold', in_review: 'gold', queued: 'gold', registered: 'gold', available: 'green', injured: 'red', withdrawn: 'red', locked: 'neutral',
 }
