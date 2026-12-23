@@ -1,0 +1,82 @@
+@import 'tailwindcss';
+
+@theme inline {
+  --color-background: var(--bg);
+  --color-foreground: var(--fg);
+  --color-card: var(--card);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-fg);
+  --color-border: var(--line);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-fg);
+  --color-brand: #0b6e2e;
+  --color-brand-deep: #06351a;
+  --color-night: #04170d;
+  --color-red: var(--red);
+  --color-gold: #ffd166;
+  --font-sans: 'Hind Siliguri', system-ui, sans-serif;
+  --font-display: 'Anek Bangla Variable', 'Hind Siliguri', system-ui, sans-serif;
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 10px;
+}
+
+:root {
+  --bg: #ffffff;
+  --fg: #10231a;
+  --card: #ffffff;
+  --muted: #f1f5f2;
+  --muted-fg: #4c6056;
+  --line: #d8e1db;
+  --primary: #0b6e2e;
+  --primary-fg: #ffffff;
+  --red: #d90429;
+  color-scheme: light;
+}
+
+/* Match-day surfaces: live score, auction, tournament pages */
+.stadium {
+  --bg: #04170d;
+  --fg: #f0f6f1;
+  --card: #0a2416;
+  --muted: #10301e;
+  --muted-fg: #a5bdaf;
+  --line: #1f4630;
+  --primary: #ffd166;
+  --primary-fg: #10231a;
+  --red: #ff5a6e;
+  color-scheme: dark;
+  background: var(--bg);
+  color: var(--fg);
+}
+
+@layer base {
+  * { border-color: var(--line); }
+  html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+  body { background: var(--bg); color: var(--fg); font-family: var(--font-sans); font-size: 1.0625rem; line-height: 1.65; }
+  h1, h2, h3, h4 { font-family: var(--font-display); font-weight: 700; line-height: 1.25; text-wrap: balance; }
+  :focus-visible { outline: 3px solid var(--primary); outline-offset: 2px; border-radius: 4px; }
+  button, [role='button'], summary { cursor: pointer; }
+  ::selection { background: #ffd166; color: #10231a; }
+}
+
+@utility shell { width: 100%; max-width: 76rem; margin-inline: auto; padding-inline: clamp(1rem, 4vw, 2rem); }
+@utility tnum { font-variant-numeric: tabular-nums; font-family: var(--font-display); }
+@utility glass { background: color-mix(in srgb, var(--card) 72%, transparent); backdrop-filter: blur(14px); }
+@utility scroll-x { position: relative; overflow-x: auto; scrollbar-width: thin; }
+
+@keyframes live-dot { 50% { opacity: 0.25; } }
+.live-dot { animation: live-dot 1.4s ease-in-out infinite; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, ::before, ::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
+  html { scroll-behavior: auto; }
+}
+@media print {
+  .no-print { display: none !important; }
+  body { background: #fff; }
+}
+
+/* Member card: a fixed 1012 x 638 drawing scaled to the width of its frame */
+.card-frame { container-type: inline-size; aspect-ratio: 1012 / 638; }
+.card-scale { width: 1012px; height: 638px; transform-origin: 0 0; transform: scale(calc(100cqw / 1012px)); }
