@@ -20,7 +20,7 @@ export default async function ScoreMatch({ params }: { params: Promise<{ id: str
       <LiveRefresh tables={['bpl_innings', 'bpl_balls']} filter={`match_id=eq.${id}`} /><LiveRefresh tables={['bpl_matches']} filter={`id=eq.${id}`} poll={60} />
       <div className="mb-3 flex flex-wrap justify-between gap-3 font-semibold text-brand"><Link href="/admin/bpl/scoring" className="hover:underline">{t('সব ম্যাচ', 'All matches')}</Link>{manager && <span className="flex gap-4"><Link href={`/admin/bpl/audit?match=${id}`} className="hover:underline">{t('এই ম্যাচের অডিট', 'Match audit')}</Link>{!!data.innings.length && <a href={`/api/admin/bpl/export/scorecard?match=${id}`} className="hover:underline">{t('স্কোরকার্ড PDF', 'Scorecard PDF')}</a>}</span>}</div>
       <p className="mb-3 text-muted-foreground">{[nameOf(m, f, 'tournament_name'), `${label('matchStage', m.stage, t)}${m.group_name ? ` ${m.group_name}` : ''}`, m.venue, m.match_datetime && f.dateTime(m.match_datetime)].filter(Boolean).join(', ')}</p>
-      <BplScoringConsole data={data} level={season?.archived_at ? 'read_only' : level} auto={settings.auto_strike_rotation} dls={settings.dls_enabled} />
+      <BplScoringConsole data={data} level={season?.archived_at ? 'read_only' : level} auto={settings.auto_strike_rotation} autoEnd={settings.auto_end_innings} dls={settings.dls_enabled} />
     </div>
   )
 }

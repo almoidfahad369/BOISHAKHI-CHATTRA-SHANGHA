@@ -41,10 +41,12 @@ describe('the phone and the database agree', () => {
         if (!live.innings.bowler_id) {
           const bowler_id = live.balls.at(-1)!.bowler_id === b1 ? b2 : b1; const [{ s }] = await call('select bpl_end_over($1, $2) as s', [match, bowler_id]); live = applyCrease(live, { bowler_id }); expect(live.innings.striker_id).toBe(s.innings.striker_id)
         }
-        const kind = random(12); const p: Row = { client_uuid: crypto.randomUUID(), runs: 0, extra_type: null, extra_runs: 0 }
+        const kind = random(14); const p: Row = { client_uuid: crypto.randomUUID(), runs: 0, extra_type: null, extra_runs: 0 }
         if (kind === 0) Object.assign(p, { extra_type: 'wide', extra_runs: random(3) }); else if (kind === 1) Object.assign(p, { extra_type: 'noball', runs: random(5) }); else if (kind === 2) Object.assign(p, { extra_type: ['bye', 'legbye'][random(2)], extra_runs: 1 + random(3) })
         else if (kind === 3) Object.assign(p, { wicket_type: 'bowled', next_batter_id: batters[next++] ?? null })
         else if (kind === 4) Object.assign(p, { wicket_type: 'run_out', runs: random(3), dismissed_id: random(2) ? live.innings.striker_id : live.innings.non_striker_id, next_batter_id: batters[next++] ?? null })
+        else if (kind === 5) { const hurt = !random(2); if (hurt) batters.push(live.innings.striker_id); Object.assign(p, { extra_type: 'dead', wicket_type: hurt ? 'retired_hurt' : 'retired_out', dismissed_id: live.innings.striker_id, next_batter_id: batters[next++] ?? null }) }
+        else if (kind === 6) Object.assign(p, { wicket_type: 'other', runs: random(2), dismissed_id: live.innings.non_striker_id, next_batter_id: batters[next++] ?? null })
         else p.runs = [0, 1, 1, 2, 3, 4, 6][random(7)]
         const [{ s }] = await call('select bpl_record_ball($1, $2::jsonb) as s', [match, JSON.stringify(p)]); live = applyBall(live, p, true); count++
         for (const key of ['total_runs', 'wickets', 'legal_balls', 'striker_id', 'non_striker_id', 'bowler_id', 'is_closed']) expect([key, live.innings[key]]).toEqual([key, s.innings[key]])

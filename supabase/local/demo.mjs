@@ -173,7 +173,10 @@ export async function seedDemo(db) {
     const [m] = await admin('insert into matches (tournament_id, match_no, team_a_id, team_b_id, scheduled_at, venue_id) values ($1, $2, $3, $4, $5, $6) returning id', [foot.id, i + 1, ft[a], ft[b], `2026-12-${i < 3 ? 10 + i * 3 : 29} 16:00+06`, venue.id])
     if (ga === null) continue
     await admin('select start_match($1)', [m.id])
-    for (const [team, goals] of [[ft[a], ga], [ft[b], gb]]) for (let g = 0; g < goals; g++) await admin("insert into match_events (match_id, tournament_id, team_id, player_id, kind, minute) values ($1, $2, $3, $4, 'goal', $5)", [m.id, foot.id, team, fp[team][1 + Math.floor(rnd() * 4)], 5 + Math.floor(rnd() * 80)])
+    const event = (e) => admin('select match_record_event($1, $2::jsonb)', [m.id, JSON.stringify({ client_uuid: crypto.randomUUID(), ...e })])
+    await event({ kind: 'period_start' })
+    for (const [team, goals] of [[ft[a], ga], [ft[b], gb]]) for (let g = 0; g < goals; g++) await event({ kind: 'goal', team_id: team, player_id: fp[team][1 + Math.floor(rnd() * 4)], minute: 5 + Math.floor(rnd() * 40) })
+    await event({ kind: 'period_end' }); await event({ kind: 'period_start' }); await event({ kind: 'period_end' })
     await admin("select set_match_result($1, 'completed', $2, $3)", [m.id, ga === gb ? null : ga > gb ? ft[a] : ft[b], ga === gb ? 'draw' : 'score'])
   }
   await admin("insert into tournaments (sport_key, name_bn, name_en, year, format, status, start_date, registration_deadline, venue_id, budget_cap, description_bn, description_en) values ('cricket', 'বৈশাখী টি-টেন কাপ ২০২৭', 'Boishakhi T10 Cup 2027', 2027, 'league', 'registration', '2027-04-14', '2027-03-31 23:59+06', $1, 0, 'খেলোয়াড় নিবন্ধন চলছে।', 'Player registration is open.')", [venue.id])

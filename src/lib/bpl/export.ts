@@ -7,7 +7,7 @@ import type { Row } from '@/lib/utils'
 import { ApiError, type Ctx } from './api'
 import { getApplications, getAwards, getLeaders, getMatch, getMatches, getPlayers, getPoints, getTeams } from './data'
 import { report, type Column } from './pdf'
-import { rateOf, scorecard } from './scorecard'
+import { rateOf, bowlerTakes, scorecard } from './scorecard'
 import { bplResult, isDone, nameOf, sideName, versus } from './text'
 
 const TYPES = { pdf: 'application/pdf', csv: 'text/csv; charset=utf-8', xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }
@@ -63,7 +63,7 @@ async function card(c: Ctx) {
   doc.text(bplResult(m, f, t) || label('bplMatch', m.status, t), true)
   const meta = [m.mom_bn && `${t('ম্যাচ সেরা', 'Man of the Match')}: ${f.pick(m, 'mom')}`, m.umpire_name && `${t('আম্পায়ার', 'Umpire')}: ${m.umpire_name}`, m.result_json?.note].filter(Boolean); if (meta.length) doc.text(meta.join('    '))
   if (!d.innings.length) doc.text(t('এই ম্যাচের বল-বাই-বল স্কোর নেই।', 'There is no ball-by-ball score for this match.'))
-  const out = (o: Row | null) => !o ? t('অপরাজিত', 'not out') : [label('wicket', o.type, t), o.fielder_id && name(o.fielder_id), o.type !== 'run_out' && `${t('বো', 'b')} ${name(o.bowler_id)}`].filter(Boolean).join(', ')
+  const out = (o: Row | null) => !o ? t('অপরাজিত', 'not out') : [label('wicket', o.type, t), o.fielder_id && name(o.fielder_id), bowlerTakes(o.type) && `${t('বো', 'b')} ${name(o.bowler_id)}`].filter(Boolean).join(', ')
   const n = (text: string, width = 40): Column => ({ label: text, width, align: 'right' })
   for (const i of d.innings) {
     const s = scorecard(i, d.balls.filter((b) => b.innings_id === i.id)); const x = i.extras_json as Row; const extras = x.wide + x.noball + x.bye + x.legbye

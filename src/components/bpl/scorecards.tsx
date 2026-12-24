@@ -2,7 +2,7 @@
 import { Pencil } from 'lucide-react'
 import { useI18n } from '@/components/i18n-provider'
 import { Button } from '@/components/ui/button'
-import { rateOf, scorecard } from '@/lib/bpl/scorecard'
+import { rateOf, bowlerTakes, scorecard } from '@/lib/bpl/scorecard'
 import { sideName } from '@/lib/bpl/text'
 import { label } from '@/lib/labels'
 import { cn, type Row } from '@/lib/utils'
@@ -20,7 +20,7 @@ const useNames = (players: Row[]) => { const { f } = useI18n(); return (id: stri
 
 export function Scorecards({ innings, balls, players, m }: Props & { m: Row }) {
   const { t, f } = useI18n(); const who = useNames(players); const cell = 'py-2 pl-3 text-right'
-  const how = (out: Row | null) => (!out ? t('অপরাজিত', 'not out') : out.type === 'run_out' ? `${label('wicket', 'run_out', t)}${out.fielder_id ? ` (${who(out.fielder_id)})` : ''}` : `${label('wicket', out.type, t)}${out.type === 'caught' && out.fielder_id ? ` ${who(out.fielder_id)}` : ''}, ${t('বোলার', 'b')} ${who(out.bowler_id)}`)
+  const how = (out: Row | null) => (!out ? t('অপরাজিত', 'not out') : out.type === 'run_out' ? `${label('wicket', 'run_out', t)}${out.fielder_id ? ` (${who(out.fielder_id)})` : ''}` : `${label('wicket', out.type, t)}${out.type === 'caught' && out.fielder_id ? ` ${who(out.fielder_id)}` : ''}${bowlerTakes(out.type) ? `, ${t('বোলার', 'b')} ${who(out.bowler_id)}` : ''}`)
   return (
     <>{innings.map((i) => { const c = scorecard(i, balls.filter((b) => b.innings_id === i.id)); const x = i.extras_json ?? {}; const extras = balls.filter((b) => b.innings_id === i.id).reduce((s, b) => s + b.extra_runs, 0); return (
       <details key={i.id} open={innings.length === 1 || i.number === innings.length} className="rounded-lg border bg-card p-4 sm:p-5">

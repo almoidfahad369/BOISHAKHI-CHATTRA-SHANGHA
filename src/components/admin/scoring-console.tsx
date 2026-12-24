@@ -1,7 +1,8 @@
 'use client'
 import { useState, type FormEvent, type ReactNode } from 'react'
-import { ArrowLeftRight, Trash2, Undo2 } from 'lucide-react'
-import { addMatchEvent, closeInnings, recordBall, removeMatchEvent, setCrease, setManOfMatch, setResult, startInnings, startMatch, undoBall, type Ball as BallInput } from '@/actions/sports'
+import { ArrowLeftRight, Undo2 } from 'lucide-react'
+import { addMatchEvent, closeInnings, recordBall, setCrease, setManOfMatch, setResult, startInnings, startMatch, undoBall, undoMatchEvent, type Ball as BallInput } from '@/actions/sports'
+import { ReasonButton } from '@/components/bpl/forms'
 import { ConfirmButton } from '@/components/confirm-button'
 import { useI18n } from '@/components/i18n-provider'
 import { Ball } from '@/components/sports/ball'
@@ -114,7 +115,7 @@ function Pad({ data, i }: { data: MatchData; i: Row }) {
 }
 
 function WicketForm({ i, extra, who, bowl, bat, pending, send }: { i: Row; extra: string | null; who: (id: string) => string; bowl: Row[]; bat: Row[]; pending: boolean; send: (b: BallInput) => void }) {
-  const { t, f } = useI18n(); const kinds = OPTIONS.wicket.filter(([k]) => (extra === 'noball' ? k === 'run_out' : extra === 'wide' ? ['run_out', 'stumped', 'hit_wicket'].includes(k) : true)); const [kind, setKind] = useState<string>(kinds[0][0])
+  const { t, f } = useI18n(); const kinds = OPTIONS.wicket.filter(([k]) => !['other', 'retired_out', 'retired_hurt'].includes(k) && (extra === 'noball' ? k === 'run_out' : extra === 'wide' ? ['run_out', 'stumped', 'hit_wicket'].includes(k) : true)); const [kind, setKind] = useState<string>(kinds[0][0])
   return (
     <form className="grid gap-4" onSubmit={(e) => { const v = read(e); const runs = Number(v.runs ?? 0); send({ runs: extra === 'wide' ? 0 : runs, extra, extraRuns: extra === 'wide' ? runs : 0, wicket: kind, dismissed: v.dismissed ?? i.striker_id, fielder: v.fielder, next: v.next }) }}>
       <div className="grid grid-cols-3 gap-2" role="group" aria-label={t('কীভাবে আউট', 'How out')}>{kinds.map(([k, bn, en]) => <Button key={k} variant={kind === k ? 'gold' : 'outline'} aria-pressed={kind === k} className="px-1" onClick={() => setKind(k)}>{t(bn, en)}</Button>)}</div>
@@ -127,19 +128,26 @@ function WicketForm({ i, extra, who, bowl, bat, pending, send }: { i: Row; extra
 }
 
 function Football({ m, teams, players, events }: { m: Row; teams: Row[]; players: Row[]; events: Row[] }) {
-  const { t, f } = useI18n(); const { run, pending } = useAction(); const [team, setTeam] = useState<string>(m.team_a_id)
+  const { t, f } = useI18n(); const { run, pending } = useAction(); const [team, setTeam] = useState<string>(m.team_a_id); const open = ['playing', 'penalties'].includes(m.phase)
+  const shown = events.filter((e) => OPTIONS.footballEvent.some(([k]) => k === e.kind))
   const [minute, setMinute] = useState(() => String(Math.min(120, Math.max(1, m.started_at ? Math.floor((Date.now() - Date.parse(m.started_at)) / 60_000) : 1))))
   return (
     <>
+      <Box title={open ? t(`${f.num(m.period)} নম্বর অর্ধ চলছে`, `Period ${m.period} in play`) : t('খেলার সময়', 'Match time')}>
+        {open ? <Button variant="outline" loading={pending} onClick={() => run(() => addMatchEvent(m.id, { kind: 'period_end' }))}>{t('অর্ধ শেষ', 'End half')}</Button>
+          : m.phase === 'over' && m.period > 2 ? <p>{t('খেলা শেষ। এখন ফল দিন।', 'Play is over. Record the result now.')}</p>
+            : <Button loading={pending} onClick={() => run(() => addMatchEvent(m.id, { kind: 'period_start' }))}>{m.period === 0 ? t('প্রথমার্ধ শুরু', 'Start first half') : m.period === 1 ? t('দ্বিতীয়ার্ধ শুরু', 'Start second half') : t('অতিরিক্ত সময় শুরু', 'Start extra time')}</Button>}
+      </Box>
       <Box title={t('গোল ও কার্ড', 'Goals and cards')}>
-        <form className="grid gap-4 sm:grid-cols-2" onSubmit={(e) => { const v = read(e); run(() => addMatchEvent(m.id, { tournament: m.tournament_id, team, player: v.player, kind: v.kind, minute: Number(minute) }), { success: t('যোগ হয়েছে', 'Added') }) }}>
+        <form className="grid gap-4 sm:grid-cols-2" onSubmit={(e) => { const v = read(e); run(() => addMatchEvent(m.id, { team, player: v.player, kind: v.kind, minute: Number(minute) }), { success: t('যোগ হয়েছে', 'Added') }) }}>
           <Pick text={t('দল', 'Team')} list={teams} value={team} onChange={(v) => v && setTeam(v)} /><Pick key={team} name="player" text={t('খেলোয়াড়', 'Player')} list={players.filter((p) => p.team_id === team)} optional empty={t('নাম জানা নেই', 'Not recorded')} />
           <Field label={t('ঘটনা', 'Event')}>{(p) => <Select {...p} name="kind">{OPTIONS.footballEvent.map(([v, bn, en]) => <option key={v} value={v}>{t(bn, en)}</option>)}</Select>}</Field>
           <Field label={t('মিনিট', 'Minute')}>{(p) => <Input {...p} type="number" min={0} max={130} value={minute} onChange={(e) => setMinute(e.target.value)} required suppressHydrationWarning />}</Field>
           <Button type="submit" size="lg" loading={pending} className="sm:col-span-2">{t('যোগ করুন', 'Add')}</Button>
         </form>
       </Box>
-      {!!events.length && <Box><ul className="divide-y">{events.map((e) => <li key={e.id} className="flex items-center justify-between gap-3 py-2"><span><strong className="tnum mr-2 text-gold">{f.num(e.minute)}′</strong>{label('footballEvent', e.kind, t)}, {f.pick(players.find((p) => p.id === e.player_id)) || f.pick(teams.find((x) => x.id === e.team_id))}</span><Button size="icon" variant="outline" disabled={pending} aria-label={t('মুছুন', 'Remove')} onClick={() => run(() => removeMatchEvent(e.id))}><Trash2 aria-hidden /></Button></li>)}</ul></Box>}
+      {!!shown.length && <Box><ul className="divide-y">{shown.map((e) => <li key={e.id} className="flex items-center justify-between gap-3 py-2"><span><strong className="tnum mr-2 text-gold">{f.num(e.minute)}′</strong>{label('footballEvent', e.kind, t)}, {f.pick(players.find((p) => p.id === e.player_id)) || f.pick(teams.find((x) => x.id === e.team_id))}</span></li>)}</ul></Box>}
+      {!!events.length && <div><ReasonButton stadium size="md" title={t('শেষ ঘটনা বাতিল করবেন?', 'Undo the last event?')} body={t('ঘটনাটি অডিটে থেকে যাবে।', 'The event stays in the audit trail.')} confirm={t('বাতিল করুন', 'Undo')} quick={[t('ভুল বোতাম চেপেছি', 'Wrong button pressed'), t('রেফারি সিদ্ধান্ত বদলেছেন', 'The referee changed the call')]} success={t('বাতিল হয়েছে', 'Undone')} send={(reason) => undoMatchEvent(m.id, reason)}><Undo2 aria-hidden />{t('শেষ ঘটনা বাতিল', 'Undo last event')}</ReasonButton></div>}
     </>
   )
 }

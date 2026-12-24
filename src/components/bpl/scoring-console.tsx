@@ -30,7 +30,7 @@ function Pick({ name, text, list, value, optional, empty }: { name: string; text
   return <Field label={text} required={!optional}>{(p) => <Select {...p} name={name} required={!optional} defaultValue={value ?? ''}><option value="">{empty ?? t('বাছাই করুন', 'Choose')}</option>{list.map((x) => <option key={x.id} value={x.id}>{x.jersey_no != null && `${f.num(x.jersey_no)}. `}{f.pick(x)}</option>)}</Select>}</Field>
 }
 
-export function BplScoringConsole({ data, level, auto, dls }: { data: Data; level: 'manage' | 'primary' | 'read_only'; auto: boolean; dls: boolean }) {
+export function BplScoringConsole({ data, level, auto, autoEnd, dls }: { data: Data; level: 'manage' | 'primary' | 'read_only'; auto: boolean; autoEnd: boolean; dls: boolean }) {
   const { t, f } = useI18n(); const router = useRouter(); const { run, pending } = useAction(); const { match: m, players } = data; const base = `/api/scorer/matches/${m.id}`
   const [box] = useState(() => createOutbox({
     key: `bpl-outbox-${m.id}`, storage: typeof window === 'undefined' ? undefined : window.localStorage,
@@ -40,7 +40,7 @@ export function BplScoringConsole({ data, level, auto, dls }: { data: Data; leve
   const queue = useSyncExternalStore(box.subscribe, box.get, none)
 
   const last = data.innings.at(-1); const own = last ? data.balls.filter((b) => b.innings_id === last.id) : []; const fresh = pendingEntries(queue.entries, own, last?.bowler_id ?? null)
-  const live: Live | null = last ? fresh.reduce<Live>((s, e) => (e.path === 'balls' ? applyBall(s, e.body, auto) : applyCrease(s, e.body)), { innings: last, balls: own }) : null
+  const live: Live | null = last ? fresh.reduce<Live>((s, e) => (e.path === 'balls' ? applyBall(s, e.body, auto, autoEnd) : applyCrease(s, e.body)), { innings: last, balls: own }) : null
   const innings = live ? [...data.innings.slice(0, -1), live.innings] : data.innings; const balls = live ? [...data.balls.filter((b) => b.innings_id !== live.innings.id), ...live.balls] : data.balls
   const waiting = queue.entries.filter((e) => !e.done).length
   const saved = data.balls.length
@@ -113,7 +113,7 @@ function InningsForm({ m, players, last, teams, pending, start }: { m: Row; play
 /** One tap per ball. Extras are a mode; wickets open a short form. Works without a connection. */
 function Pad({ i, balls, players, add }: { i: Row; balls: Row[]; players: Row[]; add: (path: Entry['path'], body: Row) => void }) {
   const { t, f } = useI18n(); const [extra, setExtra] = useState<string | null>(null); const [wicket, setWicket] = useState(false); const who = (id: string | null) => f.pick(players.find((p) => p.id === id)) || '—'
-  const last = balls.at(-1); const out = new Set(balls.map((b) => b.dismissed_id).filter(Boolean)); const card = scorecard(i, balls)
+  const last = balls.at(-1); const out = new Set(balls.map((b) => (b.wicket_type === 'retired_hurt' ? null : b.dismissed_id)).filter(Boolean)); const card = scorecard(i, balls)
   const bat = players.filter((p) => p.team_id === i.batting_team_id && !out.has(p.id)); const bowl = players.filter((p) => p.team_id === i.bowling_team_id)
   const overDone = !i.bowler_id && !!last; const over = balls.filter((b) => b.over_no === (overDone ? last.over_no : Math.floor(i.legal_balls / 6))); const figure = card.bowling.find((b) => b.player_id === i.bowler_id)
   const send = (b: Row) => { add('balls', b); setExtra(null); setWicket(false) }
@@ -154,13 +154,14 @@ function Pad({ i, balls, players, add }: { i: Row; balls: Row[]; players: Row[];
 }
 
 function WicketForm({ i, extra, who, bowl, bat, send }: { i: Row; extra: string | null; who: (id: string) => string; bowl: Row[]; bat: Row[]; send: (b: Row) => void }) {
-  const { t, f } = useI18n(); const kinds = OPTIONS.wicket.filter(([k]) => (extra === 'noball' ? k === 'run_out' : extra === 'wide' ? ['run_out', 'stumped', 'hit_wicket'].includes(k) : true)); const [kind, setKind] = useState<string>(kinds[0][0])
+  const { t, f } = useI18n(); const kinds = OPTIONS.wicket.filter(([k]) => (extra === 'noball' ? ['run_out', 'other'].includes(k) : extra === 'wide' ? ['run_out', 'stumped', 'hit_wicket', 'other'].includes(k) : true)); const [kind, setKind] = useState<string>(kinds[0][0]); const retired = kind.startsWith('retired')
   return (
-    <form className="grid gap-4" onSubmit={(e) => { const v = read(e); const runs = Number(v.runs ?? 0); send({ runs: extra === 'wide' ? 0 : runs, extra_type: extra, extra_runs: extra === 'wide' ? runs : 0, wicket_type: kind, dismissed_id: v.dismissed ?? i.striker_id, fielder_id: v.fielder ?? null, next_batter_id: v.next ?? null }) }}>
+    <form className="grid gap-4" onSubmit={(e) => { const v = read(e); const runs = Number(v.runs ?? 0); send({ runs: extra === 'wide' ? 0 : runs, extra_type: retired ? 'dead' : extra, extra_runs: extra === 'wide' ? runs : 0, wicket_type: kind, dismissed_id: v.dismissed ?? i.striker_id, fielder_id: v.fielder ?? null, next_batter_id: v.next ?? null }) }}>
       <div className="grid grid-cols-3 gap-2" role="group" aria-label={t('কীভাবে আউট', 'How out')}>{kinds.map(([k, bn, en]) => <Button key={k} variant={kind === k ? 'gold' : 'outline'} aria-pressed={kind === k} className="px-1" onClick={() => setKind(k)}>{t(bn, en)}</Button>)}</div>
-      {kind === 'run_out' && <div className="grid grid-cols-2 gap-4"><Field label={t('কে আউট', 'Who is out')}>{(p) => <Select {...p} name="dismissed"><option value={i.striker_id}>{who(i.striker_id)}</option><option value={i.non_striker_id}>{who(i.non_striker_id)}</option></Select>}</Field><Field label={t('সম্পূর্ণ রান', 'Runs completed')}>{(p) => <Select {...p} name="runs">{[0, 1, 2, 3].map((n) => <option key={n} value={n}>{f.num(n)}</option>)}</Select>}</Field></div>}
+      {retired && <p className="text-muted-foreground">{kind === 'retired_hurt' ? t('বল গণনা হবে না, উইকেটও পড়বে না। ব্যাটার পরে ফিরতে পারবেন।', 'No ball and no wicket is counted. The batter may return later.') : t('বল গণনা হবে না, তবে উইকেট পড়বে।', 'No ball is counted, but a wicket falls.')}</p>}
+      {(kind === 'run_out' || kind === 'other' || retired) && <div className="grid grid-cols-2 gap-4"><Field label={t('কে আউট', 'Who is out')}>{(p) => <Select {...p} name="dismissed"><option value={i.striker_id}>{who(i.striker_id)}</option><option value={i.non_striker_id}>{who(i.non_striker_id)}</option></Select>}</Field>{!retired && <Field label={t('সম্পূর্ণ রান', 'Runs completed')}>{(p) => <Select {...p} name="runs">{[0, 1, 2, 3].map((n) => <option key={n} value={n}>{f.num(n)}</option>)}</Select>}</Field>}</div>}
       {['caught', 'run_out', 'stumped'].includes(kind) && <Pick name="fielder" text={kind === 'caught' ? t('ক্যাচ নিয়েছেন', 'Caught by') : t('ফিল্ডার', 'Fielder')} list={bowl} optional empty={t('নির্দিষ্ট নয়', 'Not recorded')} />}
-      {i.wickets + 1 < i.max_wickets && (bat.length ? <Pick name="next" text={t('পরের ব্যাটার', 'Next batter')} list={bat} /> : <p className="text-muted-foreground">{t('স্কোয়াডে আর ব্যাটার নেই। উইকেটের পর “ইনিংস শেষ” দিন।', 'The squad has no batters left. End the innings after this wicket.')}</p>)}
+      {(kind === 'retired_hurt' || i.wickets + 1 < i.max_wickets) && (bat.length ? <Pick name="next" text={t('পরের ব্যাটার', 'Next batter')} list={bat} /> : <p className="text-muted-foreground">{t('স্কোয়াডে আর ব্যাটার নেই। উইকেটের পর “ইনিংস শেষ” দিন।', 'The squad has no batters left. End the innings after this wicket.')}</p>)}
       <Button type="submit" variant="danger" size="lg">{t('উইকেট নিশ্চিত করুন', 'Confirm wicket')}</Button>
     </form>
   )
@@ -168,7 +169,7 @@ function WicketForm({ i, extra, who, bowl, bat, send }: { i: Row; extra: string 
 
 /** For a retired batter, or when the wrong player was chosen. */
 function CreaseDialog({ i, balls, players, disabled, save }: { i: Row; balls: Row[]; players: Row[]; disabled: boolean; save: (v: Row) => ReturnType<typeof bplApi> }) {
-  const { t } = useI18n(); const out = new Set(balls.map((b) => b.dismissed_id).filter(Boolean)); const bat = players.filter((p) => p.team_id === i.batting_team_id && !out.has(p.id)); const bowl = players.filter((p) => p.team_id === i.bowling_team_id)
+  const { t } = useI18n(); const out = new Set(balls.map((b) => (b.wicket_type === 'retired_hurt' ? null : b.dismissed_id)).filter(Boolean)); const bat = players.filter((p) => p.team_id === i.batting_team_id && !out.has(p.id)); const bowl = players.filter((p) => p.team_id === i.bowling_team_id)
   return (
     <FormDialog stadium title={t('ব্যাটার ও বোলার বদলান', 'Change batters and bowler')} description={t('আহত হয়ে উঠে গেলে বা ভুল নাম দিলে। আগের বল বদলাবে না।', 'For a retired batter or a wrong name. Earlier balls stay as they are.')} submit={t('বদলান', 'Change')} success={t('বদলানো হয়েছে', 'Changed')} send={save} disabled={disabled} trigger={<Button variant="outline" disabled={disabled}><Users aria-hidden />{t('খেলোয়াড় বদল', 'Change players')}</Button>}>
       <Pick name="striker_id" text={t('স্ট্রাইকার', 'Striker')} list={bat} value={i.striker_id} /><Pick name="non_striker_id" text={t('নন-স্ট্রাইকার', 'Non-striker')} list={bat} value={i.non_striker_id} /><Pick name="bowler_id" text={t('বোলার', 'Bowler')} list={bowl} value={i.bowler_id} />

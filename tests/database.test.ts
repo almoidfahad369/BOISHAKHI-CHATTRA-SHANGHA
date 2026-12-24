@@ -239,7 +239,9 @@ describe('football and knockouts', () => {
     const semi = async (x: string, y: string, slot: string) => (await as(S, "insert into matches (tournament_id, stage, team_a_id, team_b_id, next_match_id, next_slot) values ($1, 'semi', $2, $3, $4, $5) returning id", [t.id, x, y, final.id, slot]))[0].id
     const s1 = await semi(teams[0], teams[1], 'a'); const s2 = await semi(teams[2], teams[3], 'b')
     await as(S, 'select start_match($1)', [s1])
-    await as(S, "insert into match_events (match_id, tournament_id, team_id, kind, minute) values ($1, $2, $3, 'goal', 10), ($1, $2, $4, 'own_goal', 20), ($1, $2, $4, 'yellow', 30)", [s1, t.id, teams[0], teams[1]])
+    const event = (e: Row) => as(S, 'select match_record_event($1, $2::jsonb)', [s1, JSON.stringify({ client_uuid: crypto.randomUUID(), ...e })])
+    await event({ kind: 'period_start' })
+    await event({ kind: 'goal', team_id: teams[0], minute: 10 }); await event({ kind: 'own_goal', team_id: teams[1], minute: 20 }); await event({ kind: 'yellow', team_id: teams[1], minute: 30 })
     expect((await as(null, 'select score_a, score_b from matches where id = $1', [s1]))[0]).toEqual({ score_a: 2, score_b: 0 })
     await as(S, "select set_match_result($1, 'completed', $2, 'score')", [s1, teams[0]])
     await as(S, "select set_match_result($1, 'completed', $2, 'walkover')", [s2, teams[3]])
