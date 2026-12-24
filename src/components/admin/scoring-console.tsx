@@ -1,16 +1,15 @@
 'use client'
 import { useState, type FormEvent, type ReactNode } from 'react'
 import { ArrowLeftRight, Undo2 } from 'lucide-react'
-import { addMatchEvent, closeInnings, recordBall, setCrease, setManOfMatch, setResult, startInnings, startMatch, undoBall, undoMatchEvent, type Ball as BallInput } from '@/actions/sports'
-import { ReasonButton } from '@/components/bpl/forms'
+import { closeInnings, recordBall, setCrease, setManOfMatch, setResult, startInnings, startMatch, undoBall, type Ball as BallInput } from '@/actions/sports'
 import { ConfirmButton } from '@/components/confirm-button'
 import { useI18n } from '@/components/i18n-provider'
 import { Ball } from '@/components/sports/ball'
 import { Button } from '@/components/ui/button'
 import { Dialog } from '@/components/ui/dialog'
-import { Field, Input, Select } from '@/components/ui/form'
+import { Field, Select } from '@/components/ui/form'
 import { useAction } from '@/components/use-action'
-import { OPTIONS, label } from '@/lib/labels'
+import { OPTIONS } from '@/lib/labels'
 import { rate, resultText, teamName } from '@/lib/match'
 import type { MatchData } from '@/lib/scoring'
 import { cn, type Row } from '@/lib/utils'
@@ -23,24 +22,23 @@ function Pick({ name, text, list, value, onChange, optional, empty }: { name?: s
   return <Field label={text} required={!optional}>{(p) => <Select {...p} name={name} required={!optional} {...(onChange ? { value: value ?? '', onChange: (e) => onChange(e.target.value) } : { defaultValue: value ?? '' })}><option value="">{empty ?? t('বাছাই করুন', 'Choose')}</option>{list.map((x) => <option key={x.id} value={x.id}>{f.pick(x)}</option>)}</Select>}</Field>
 }
 
-export function ScoringConsole({ data }: { data: MatchData }) {
-  const { t, f } = useI18n(); const { run, pending } = useAction(); const { match: m, players } = data; const cricket = m.engine === 'cricket'
+/** Cricket in the general tournaments. The other sports use components/live/event-console. */
+export function ScoringConsole({ data, manager }: { data: MatchData; manager: boolean }) {
+  const { t, f } = useI18n(); const { run, pending } = useAction(); const { match: m, players } = data
   const teams = (['a', 'b'] as const).filter((s) => m[`team_${s}_id`]).map((s) => ({ id: m[`team_${s}_id`] as string, name_bn: m[`${s}_bn`], name_en: m[`${s}_en`] }) as Row)
   const last = data.innings.at(-1)
   return (
     <div className="stadium grid gap-4 rounded-lg p-3 sm:p-5">
       <header className="grid gap-2">
         {(['a', 'b'] as const).map((s) => { const i = data.innings.find((x) => x.batting_team_id === m[`team_${s}_id`]); return (
-          <div key={s} className="flex items-baseline justify-between gap-3"><h1 className="truncate text-2xl">{teamName(m, s, f, t)}</h1><p className="tnum text-3xl font-extrabold">{cricket ? (i ? <>{f.num(i.runs)}/{f.num(i.wickets)} <span className="text-lg font-medium text-muted-foreground">({f.overs(i.legal_balls)})</span></> : '—') : f.num(m[`score_${s}`])}</p></div>) })}
+          <div key={s} className="flex items-baseline justify-between gap-3"><h1 className="truncate text-2xl">{teamName(m, s, f, t)}</h1><p className="tnum text-3xl font-extrabold">{i ? <>{f.num(i.runs)}/{f.num(i.wickets)} <span className="text-lg font-medium text-muted-foreground">({f.overs(i.legal_balls)})</span></> : '—'}</p></div>) })}
         <p className="font-semibold text-gold">{resultText(m, f, t)}</p>
       </header>
       {m.status === 'scheduled' && (teams.length < 2 ? <Box><p>{t('দুই দল ঠিক না হওয়া পর্যন্ত ম্যাচ শুরু করা যাবে না।', 'Both teams must be decided before the match can start.')}</p></Box> : (
-        <Box title={cricket ? t('টস', 'Toss') : t('ম্যাচ শুরু', 'Start the match')}><form className="grid gap-4 sm:grid-cols-2" onSubmit={(e) => { const v = read(e); run(() => startMatch(m.id, v.toss ?? null, v.decision ?? null)) }}>{cricket && <><Pick name="toss" text={t('টস জিতেছে', 'Toss won by')} list={teams} /><Field label={t('সিদ্ধান্ত', 'Chose to')}>{(p) => <Select {...p} name="decision"><option value="bat">{t('ব্যাটিং', 'Bat')}</option><option value="bowl">{t('বোলিং', 'Bowl')}</option></Select>}</Field></>}<Button type="submit" size="lg" loading={pending} className="sm:col-span-2">{t('ম্যাচ লাইভ করুন', 'Go live')}</Button></form></Box>))}
-      {m.status === 'live' && cricket && (!last || (last.is_closed && last.number === 1) ? <InningsForm m={m} players={players} last={last} teams={teams} /> : !last.is_closed && <Pad key={last.id} data={data} i={last} />)}
-      {m.status === 'live' && m.engine === 'football' && <Football m={m} teams={teams} players={players} events={data.events} />}
-      {m.status === 'live' && !cricket && m.engine !== 'football' && <Sets m={m} badminton={m.engine === 'badminton'} />}
-      {m.status === 'completed' && !!players.length && <Box title={t('ম্যাচ সেরা', 'Player of the match')}><div className="max-w-sm"><Pick text={t('খেলোয়াড়', 'Player')} list={players} value={m.mom_player_id ?? ''} onChange={(v) => { if (v) run(() => setManOfMatch(m.id, v), { success: t('সংরক্ষণ হয়েছে', 'Saved') }) }} /></div></Box>}
-      {(m.status === 'live' || (cricket && m.status === 'completed' && !!data.balls.length)) && <div className="flex flex-wrap gap-2 border-t pt-4">{m.status === 'completed' ? <Button variant="outline" loading={pending} onClick={() => run(() => undoBall(m.id))}><Undo2 aria-hidden />{t('শেষ বল বাতিল করে ম্যাচ খুলুন', 'Undo last ball and reopen')}</Button> : <Decide m={m} teams={teams} cricket={cricket} />}</div>}
+        <Box title={t('টস', 'Toss')}><form className="grid gap-4 sm:grid-cols-2" onSubmit={(e) => { const v = read(e); run(() => startMatch(m.id, v.toss ?? null, v.decision ?? null)) }}><Pick name="toss" text={t('টস জিতেছে', 'Toss won by')} list={teams} /><Field label={t('সিদ্ধান্ত', 'Chose to')}>{(p) => <Select {...p} name="decision"><option value="bat">{t('ব্যাটিং', 'Bat')}</option><option value="bowl">{t('বোলিং', 'Bowl')}</option></Select>}</Field><Button type="submit" size="lg" loading={pending} className="sm:col-span-2">{t('ম্যাচ লাইভ করুন', 'Go live')}</Button></form></Box>))}
+      {m.status === 'live' && (!last || (last.is_closed && last.number === 1) ? <InningsForm m={m} players={players} last={last} teams={teams} /> : !last.is_closed && <Pad key={last.id} data={data} i={last} />)}
+      {manager && m.status === 'completed' && !!players.length && <Box title={t('ম্যাচ সেরা', 'Player of the match')}><div className="max-w-sm"><Pick text={t('খেলোয়াড়', 'Player')} list={players} value={m.mom_player_id ?? ''} onChange={(v) => { if (v) run(() => setManOfMatch(m.id, v), { success: t('সংরক্ষণ হয়েছে', 'Saved') }) }} /></div></Box>}
+      {(m.status === 'live' || (m.status === 'completed' && !!data.balls.length)) && <div className="flex flex-wrap gap-2 border-t pt-4">{m.status === 'completed' ? <Button variant="outline" loading={pending} onClick={() => run(() => undoBall(m.id))}><Undo2 aria-hidden />{t('শেষ বল বাতিল করে ম্যাচ খুলুন', 'Undo last ball and reopen')}</Button> : manager && <Decide m={m} teams={teams} />}</div>}
     </div>
   )
 }
@@ -127,59 +125,16 @@ function WicketForm({ i, extra, who, bowl, bat, pending, send }: { i: Row; extra
   )
 }
 
-function Football({ m, teams, players, events }: { m: Row; teams: Row[]; players: Row[]; events: Row[] }) {
-  const { t, f } = useI18n(); const { run, pending } = useAction(); const [team, setTeam] = useState<string>(m.team_a_id); const open = ['playing', 'penalties'].includes(m.phase)
-  const shown = events.filter((e) => OPTIONS.footballEvent.some(([k]) => k === e.kind))
-  const [minute, setMinute] = useState(() => String(Math.min(120, Math.max(1, m.started_at ? Math.floor((Date.now() - Date.parse(m.started_at)) / 60_000) : 1))))
+/** A cricket match that ends without play. Results by runs or wickets are worked out when the innings ends. */
+function Decide({ m, teams }: { m: Row; teams: Row[] }) {
+  const { t } = useI18n(); const { run, pending } = useAction(); const [open, setOpen] = useState(false); const [how, setHow] = useState('walkover'); const [winner, setWinner] = useState('')
+  const finish = () => run(() => setResult(m.id, how === 'abandoned' ? { status: 'abandoned', type: 'no_result' } : { status: 'completed', winner, type: 'walkover' }), { onSuccess: () => setOpen(false) })
   return (
-    <>
-      <Box title={open ? t(`${f.num(m.period)} নম্বর অর্ধ চলছে`, `Period ${m.period} in play`) : t('খেলার সময়', 'Match time')}>
-        {open ? <Button variant="outline" loading={pending} onClick={() => run(() => addMatchEvent(m.id, { kind: 'period_end' }))}>{t('অর্ধ শেষ', 'End half')}</Button>
-          : m.phase === 'over' && m.period > 2 ? <p>{t('খেলা শেষ। এখন ফল দিন।', 'Play is over. Record the result now.')}</p>
-            : <Button loading={pending} onClick={() => run(() => addMatchEvent(m.id, { kind: 'period_start' }))}>{m.period === 0 ? t('প্রথমার্ধ শুরু', 'Start first half') : m.period === 1 ? t('দ্বিতীয়ার্ধ শুরু', 'Start second half') : t('অতিরিক্ত সময় শুরু', 'Start extra time')}</Button>}
-      </Box>
-      <Box title={t('গোল ও কার্ড', 'Goals and cards')}>
-        <form className="grid gap-4 sm:grid-cols-2" onSubmit={(e) => { const v = read(e); run(() => addMatchEvent(m.id, { team, player: v.player, kind: v.kind, minute: Number(minute) }), { success: t('যোগ হয়েছে', 'Added') }) }}>
-          <Pick text={t('দল', 'Team')} list={teams} value={team} onChange={(v) => v && setTeam(v)} /><Pick key={team} name="player" text={t('খেলোয়াড়', 'Player')} list={players.filter((p) => p.team_id === team)} optional empty={t('নাম জানা নেই', 'Not recorded')} />
-          <Field label={t('ঘটনা', 'Event')}>{(p) => <Select {...p} name="kind">{OPTIONS.footballEvent.map(([v, bn, en]) => <option key={v} value={v}>{t(bn, en)}</option>)}</Select>}</Field>
-          <Field label={t('মিনিট', 'Minute')}>{(p) => <Input {...p} type="number" min={0} max={130} value={minute} onChange={(e) => setMinute(e.target.value)} required suppressHydrationWarning />}</Field>
-          <Button type="submit" size="lg" loading={pending} className="sm:col-span-2">{t('যোগ করুন', 'Add')}</Button>
-        </form>
-      </Box>
-      {!!shown.length && <Box><ul className="divide-y">{shown.map((e) => <li key={e.id} className="flex items-center justify-between gap-3 py-2"><span><strong className="tnum mr-2 text-gold">{f.num(e.minute)}′</strong>{label('footballEvent', e.kind, t)}, {f.pick(players.find((p) => p.id === e.player_id)) || f.pick(teams.find((x) => x.id === e.team_id))}</span></li>)}</ul></Box>}
-      {!!events.length && <div><ReasonButton stadium size="md" title={t('শেষ ঘটনা বাতিল করবেন?', 'Undo the last event?')} body={t('ঘটনাটি অডিটে থেকে যাবে।', 'The event stays in the audit trail.')} confirm={t('বাতিল করুন', 'Undo')} quick={[t('ভুল বোতাম চেপেছি', 'Wrong button pressed'), t('রেফারি সিদ্ধান্ত বদলেছেন', 'The referee changed the call')]} success={t('বাতিল হয়েছে', 'Undone')} send={(reason) => undoMatchEvent(m.id, reason)}><Undo2 aria-hidden />{t('শেষ ঘটনা বাতিল', 'Undo last event')}</ReasonButton></div>}
-    </>
-  )
-}
-
-function Sets({ m, badminton }: { m: Row; badminton: boolean }) {
-  const { t, f } = useI18n(); const { run, pending } = useAction(); const saved = (m.sets as { a: number; b: number }[]) ?? []
-  const [sets, setSets] = useState(saved.length ? saved : [{ a: badminton ? 0 : m.score_a as number, b: badminton ? 0 : m.score_b as number }])
-  const change = (n: number, s: 'a' | 'b', v: number) => setSets((x) => x.map((y, i) => (i === n ? { ...y, [s]: Math.max(0, v) } : y)))
-  const won = (s: 'a' | 'b') => (badminton ? sets.filter((x) => x[s] > x[s === 'a' ? 'b' : 'a']).length : sets[0][s])
-  const save = (status: string) => {
-    const a = won('a'); const b = won('b')
-    run(() => setResult(m.id, { status, winner: status === 'completed' ? (a > b ? m.team_a_id : b > a ? m.team_b_id : null) : null, type: a === b ? 'draw' : 'score', scoreA: a, scoreB: b, sets: badminton ? sets : [] }), { success: status === 'live' ? t('স্কোর প্রকাশ হয়েছে', 'Score published') : t('ফল সংরক্ষিত হয়েছে', 'Result saved') })
-  }
-  return (
-    <Box title={t('স্কোর', 'Score')}>
-      <div className="grid gap-4">{sets.map((x, n) => <div key={n}>{badminton && <h3 className="mb-1 text-lg">{t('সেট', 'Set')} {f.num(n + 1)}</h3>}<div className="grid gap-3 sm:grid-cols-2">{(['a', 'b'] as const).map((s) => <div key={s} className="rounded-lg bg-muted p-3"><p className="mb-2 truncate font-semibold">{teamName(m, s, f, t)}</p><div className="flex items-center gap-2"><Button size="icon" variant="outline" className="size-11" aria-label={t('এক কমান', 'Minus one')} onClick={() => change(n, s, x[s] - 1)}>−</Button><Input type="number" min={0} aria-label={teamName(m, s, f, t)} value={x[s]} onChange={(e) => change(n, s, Number(e.target.value))} className="tnum min-w-0 text-center text-2xl font-bold" /><Button size="icon" className="size-11" aria-label={t('এক বাড়ান', 'Plus one')} onClick={() => change(n, s, x[s] + 1)}>+</Button></div></div>)}</div></div>)}</div>
-      <div className="mt-4 flex flex-wrap gap-2">{badminton && sets.length < 5 && <Button variant="outline" onClick={() => setSets((x) => [...x, { a: 0, b: 0 }])}>{t('নতুন সেট', 'Next set')}</Button>}{badminton && sets.length > 1 && <Button variant="outline" onClick={() => setSets((x) => x.slice(0, -1))}>{t('শেষ সেট বাদ', 'Remove set')}</Button>}<Button variant="outline" loading={pending} onClick={() => save('live')}>{t('লাইভ স্কোর দিন', 'Publish score')}</Button><Button loading={pending} onClick={() => save('completed')}>{t('ম্যাচ শেষ, ফল দিন', 'Finish match')}</Button></div>
-    </Box>
-  )
-}
-
-/** Finishing outside normal play: full time in football, walkover, abandoned. */
-function Decide({ m, teams, cricket }: { m: Row; teams: Row[]; cricket: boolean }) {
-  const { t, f } = useI18n(); const { run, pending } = useAction(); const [open, setOpen] = useState(false); const football = m.engine === 'football'
-  const level = m.score_a === m.score_b; const lead = m.score_a > m.score_b ? m.team_a_id : m.team_b_id; const [how, setHow] = useState(football ? 'score' : 'walkover'); const [winner, setWinner] = useState('')
-  const finish = () => run(() => setResult(m.id, how === 'abandoned' ? { status: 'abandoned', type: 'no_result', scoreA: m.score_a, scoreB: m.score_b, sets: m.sets } : { status: 'completed', winner: (how === 'score' && !level ? lead : winner) || null, type: how === 'score' ? (level && !winner ? 'draw' : 'score') : 'walkover', scoreA: m.score_a, scoreB: m.score_b, sets: m.sets }), { onSuccess: () => setOpen(false) })
-  return (
-    <Dialog stadium open={open} onOpenChange={setOpen} title={football ? t('ম্যাচ শেষ করুন', 'Finish the match') : t('অন্যভাবে শেষ', 'End another way')} trigger={<Button variant={football ? 'primary' : 'outline'}>{football ? t('ম্যাচ শেষ করুন', 'Finish match') : t('ওয়াকওভার / পরিত্যক্ত', 'Walkover / abandoned')}</Button>}>
+    <Dialog stadium open={open} onOpenChange={setOpen} title={t('অন্যভাবে শেষ', 'End another way')} trigger={<Button variant="outline">{t('ওয়াকওভার / পরিত্যক্ত', 'Walkover / abandoned')}</Button>}>
       <div className="grid gap-4">
-        <Field label={t('কীভাবে শেষ হলো', 'How it ended')}>{(p) => <Select {...p} value={how} onChange={(e) => setHow(e.target.value)}>{football && <option value="score">{`${t('পূর্ণ সময়', 'Full time')}, ${f.num(m.score_a)}–${f.num(m.score_b)}`}</option>}<option value="walkover">{t('ওয়াকওভার', 'Walkover')}</option><option value="abandoned">{t('পরিত্যক্ত, ফল নেই', 'Abandoned, no result')}</option></Select>}</Field>
-        {(how === 'walkover' || (how === 'score' && level)) && <Pick text={how === 'score' ? t('টাইব্রেকারে বিজয়ী', 'Shoot-out winner') : t('বিজয়ী দল', 'Winner')} list={teams} value={winner} onChange={setWinner} optional={how === 'score'} empty={how === 'score' ? t('ড্র, বিজয়ী নেই', 'Draw, no winner') : undefined} />}
-        {cricket && <p className="text-muted-foreground">{t('রান বা উইকেটের ফল ইনিংস শেষ হলে নিজে থেকে হয়।', 'Results by runs or wickets are worked out when the innings ends.')}</p>}
+        <Field label={t('কীভাবে শেষ হলো', 'How it ended')}>{(p) => <Select {...p} value={how} onChange={(e) => setHow(e.target.value)}><option value="walkover">{t('ওয়াকওভার', 'Walkover')}</option><option value="abandoned">{t('পরিত্যক্ত, ফল নেই', 'Abandoned, no result')}</option></Select>}</Field>
+        {how === 'walkover' && <Pick text={t('বিজয়ী দল', 'Winner')} list={teams} value={winner} onChange={setWinner} />}
+        <p className="text-muted-foreground">{t('রান বা উইকেটের ফল ইনিংস শেষ হলে নিজে থেকে হয়।', 'Results by runs or wickets are worked out when the innings ends.')}</p>
         <Button variant="danger" loading={pending} disabled={how === 'walkover' && !winner} onClick={finish}>{t('ফল নিশ্চিত করুন', 'Confirm result')}</Button>
       </div>
     </Dialog>

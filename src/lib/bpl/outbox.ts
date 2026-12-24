@@ -1,6 +1,6 @@
 import type { Row } from '@/lib/utils'
 
-export type Entry = { id: string; path: 'balls' | 'crease' | 'end-over'; body: Row; done?: boolean }
+export type Entry = { id: string; path: 'balls' | 'crease' | 'end-over' | 'events'; body: Row; done?: boolean }
 export type OutboxState = { entries: Entry[]; offline: boolean; refused: string | null }
 type Reply = { ok: true } | { ok: false; error: string; code?: string }
 type Options = { key: string; send: (entry: Entry) => Promise<Reply>; onSent: () => void; onDropped: (error: string) => void; storage?: Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>; retryAfter?: number }

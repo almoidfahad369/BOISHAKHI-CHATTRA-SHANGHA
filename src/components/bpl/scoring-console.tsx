@@ -1,7 +1,7 @@
 'use client'
 import { useCallback, useEffect, useState, useSyncExternalStore, type FormEvent, type ReactNode } from 'react'
 import { useRouter } from 'next/navigation'
-import { ArrowLeftRight, Check as Tick, CloudOff, Loader2, Lock, TriangleAlert, Undo2, Users } from 'lucide-react'
+import { ArrowLeftRight, Undo2, Users } from 'lucide-react'
 import { toast } from 'sonner'
 import { useI18n } from '@/components/i18n-provider'
 import { Button } from '@/components/ui/button'
@@ -19,6 +19,7 @@ import { FormDialog, ReasonButton, Text } from './forms'
 import { LockButton } from './match-tools'
 import { storePage } from './offline'
 import { BallMark, Overs, Scorecards } from './scorecards'
+import { LockedNote, SyncStatus } from './sync-status'
 
 type Data = { match: Row; innings: Row[]; balls: Row[]; players: Row[] }
 const read = (e: FormEvent<HTMLFormElement>) => { e.preventDefault(); return Object.fromEntries(new FormData(e.currentTarget)) as Record<string, string> }
@@ -44,7 +45,7 @@ export function BplScoringConsole({ data, level, auto, autoEnd, dls }: { data: D
   const innings = live ? [...data.innings.slice(0, -1), live.innings] : data.innings; const balls = live ? [...data.balls.filter((b) => b.innings_id !== live.innings.id), ...live.balls] : data.balls
   const waiting = queue.entries.filter((e) => !e.done).length
   const saved = data.balls.length
-  useEffect(() => { if (waiting) return; const timer = setTimeout(storePage, 4000); return () => clearTimeout(timer) }, [waiting, saved, m.status, last?.bowler_id])
+  useEffect(() => { if (waiting) return; const timer = setTimeout(() => storePage('/admin/bpl/scoring'), 4000); return () => clearTimeout(timer) }, [waiting, saved, m.status, last?.bowler_id])
   const add = useCallback((path: Entry['path'], body: Row) => { const id = crypto.randomUUID(); box.add({ id, path, body: path === 'balls' ? { ...body, client_uuid: id } : body }) }, [box])
   const call = (path: string, body: object, success?: string) => run(async () => { const r = await bplApi('POST', path.startsWith('matches/') ? path : `${base}/${path}`, body); if (r.ok) box.forget(); return r }, { success })
 
@@ -60,8 +61,8 @@ export function BplScoringConsole({ data, level, auto, autoEnd, dls }: { data: D
         {i?.target && !i.is_closed && <p className="font-semibold text-gold">{t(`জয়ের জন্য ${f.num(i.overs_limit * 6 - i.legal_balls)} বলে ${f.num(i.target - i.total_runs)} রান দরকার`, `Need ${i.target - i.total_runs} from ${i.overs_limit * 6 - i.legal_balls} balls`)}</p>}
       </header>
 
-      {writer && m.status === 'live' && <Status queue={queue} waiting={waiting} retry={box.retry} discard={() => { box.discard(); router.refresh() }} />}
-      {m.is_locked && <p className="flex items-start gap-3 rounded-lg bg-[#d90429] p-4 font-semibold text-white" role="status"><Lock className="mt-1 size-5 shrink-0" aria-hidden />{manager ? t('ম্যাচটি লক করা। স্কোর বদলাতে আগে আনলক করুন।', 'This match is locked. Unlock it to change the score.') : t('ম্যাচটি লক করা। BPL অ্যাডমিন আনলক করলে স্কোর দেওয়া যাবে।', 'This match is locked. Scoring opens again once a BPL Admin unlocks it.')}</p>}
+      {writer && m.status === 'live' && <SyncStatus queue={queue} waiting={waiting} retry={box.retry} discard={() => { box.discard(); router.refresh() }} />}
+      {m.is_locked && <LockedNote manager={manager} />}
       {level === 'read_only' && <p className="text-muted-foreground">{t('আপনি এই ম্যাচ শুধু দেখতে পারবেন।', 'You can only view this match.')}</p>}
 
       {writer && m.status === 'scheduled' && (!m.team_a_id || !m.team_b_id ? <Box><p>{t('দুই দল ঠিক না হওয়া পর্যন্ত ম্যাচ শুরু করা যাবে না।', 'Both teams must be decided before the match can start.')}</p></Box> : (
@@ -85,13 +86,6 @@ export function BplScoringConsole({ data, level, auto, autoEnd, dls }: { data: D
       <Overs innings={innings} balls={balls} players={players} correct={correct} />
     </div>
   )
-}
-
-function Status({ queue, waiting, retry, discard }: { queue: typeof EMPTY; waiting: number; retry: () => void; discard: () => void }) {
-  const { t, f } = useI18n(); const row = 'flex items-center gap-2 rounded-md [&_svg]:shrink-0 px-3 py-2 text-[0.98rem]'
-  if (queue.refused) return <div role="alert" className="grid gap-3 rounded-lg border-2 border-[#d90429] p-4"><p className="flex gap-2 font-semibold"><TriangleAlert className="mt-1 size-5 shrink-0" aria-hidden />{t(`${f.num(waiting)}টি বল সার্ভার নেয়নি: ${queue.refused}`, `${waiting} entries were not accepted: ${queue.refused}`)}</p><div className="flex flex-wrap gap-2"><Button size="sm" onClick={retry}>{t('আবার পাঠান', 'Send again')}</Button><Button size="sm" variant="danger" onClick={discard}>{t(`${f.num(waiting)}টি বাদ দিন`, `Discard ${waiting}`)}</Button></div></div>
-  if (queue.offline) return <p role="status" className={cn(row, 'bg-gold font-semibold text-[#10231a]')}><CloudOff className="size-5" aria-hidden />{t(`ইন্টারনেট নেই। স্কোর দিয়ে যান, ${f.num(waiting)}টি এই ফোনে জমা আছে।`, `No connection. Keep scoring, ${waiting} entries are kept on this phone.`)}</p>
-  return <p role="status" className={cn(row, 'px-0 text-muted-foreground')}>{waiting ? <><Loader2 className="size-4 animate-spin" aria-hidden />{t(`${f.num(waiting)}টি পাঠানো হচ্ছে`, `Sending ${waiting}`)}</> : <><Tick className="size-4" aria-hidden />{t('সব বল সংরক্ষিত', 'Every ball is saved')}</>}</p>
 }
 
 function InningsForm({ m, players, last, teams, pending, start }: { m: Row; players: Row[]; last?: Row; teams: Row[]; pending: boolean; start: (v: Row) => void }) {

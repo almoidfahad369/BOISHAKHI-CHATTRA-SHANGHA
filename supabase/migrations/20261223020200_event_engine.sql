@@ -75,6 +75,15 @@ begin
   perform public.log_score('scorer_assigned', p_match, null, jsonb_build_object('user', p_user, 'level', p_level), null);
 end $$;
 
+-- Roles are readable only by whoever manages them, so tournament admins get just the names they may assign.
+create function public.match_scorer_choices() returns table (id uuid, name text)
+language plpgsql stable security definer set search_path = '' as $$
+begin
+  perform public.require_permission('tournaments.manage');
+  return query select u.id, coalesce(nullif(u.full_name, ''), u.email::text, u.mobile::text) from public.users u
+    where u.is_active and exists (select 1 from public.user_roles ur join public.role_permissions rp on rp.role_id = ur.role_id where ur.user_id = u.id and rp.permission in ('matches.score', 'scoring.manage')) order by 2;
+end $$;
+
 -- ---------- the projection: events in, score out ----------
 create function public.match_project(p_match uuid) returns void
 language plpgsql security definer set search_path = '' as $$

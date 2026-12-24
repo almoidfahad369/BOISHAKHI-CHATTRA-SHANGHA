@@ -85,7 +85,3 @@ export const closeInnings = async (innings: string) => callRpc('close_innings', 
 export const setManOfMatch = async (match: string, player: string) => callRpc('set_man_of_match', { p_match: match, p_player: player })
 export const setResult = async (match: string, v: { status: string; winner?: string | null; type?: string; scoreA?: number; scoreB?: number; sets?: { a: number; b: number }[]; mom?: string | null }) =>
   callRpc('set_match_result', { p_match: match, p_status: v.status, p_winner: v.winner || null, p_type: v.type ?? 'score', p_score_a: v.scoreA ?? 0, p_score_b: v.scoreB ?? 0, p_sets: v.sets ?? [], p_mom: v.mom || null })
-
-export const addMatchEvent = async (match: string, v: { kind: string; team?: string; player?: string; minute?: number }) =>
-  callRpc('match_record_event', { p_match: match, p: { client_uuid: crypto.randomUUID(), kind: v.kind, team_id: v.team || null, player_id: v.player || null, ...(v.minute === undefined ? {} : { minute: Math.min(130, Math.max(0, Math.round(v.minute))) }) } })
-export const undoMatchEvent = async (match: string, reason: string) => callRpc('match_undo_event', { p_match: match, p_reason: reason })
