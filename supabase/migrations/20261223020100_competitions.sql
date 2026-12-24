@@ -273,6 +273,11 @@ end $$;
 -- ---------- public sponsors: contact names, phones and payments stay private ----------
 create view public.public_sponsors as select id, name, logo_url, website, on_bpl, on_tournaments, sort_order from public.sponsors where is_active and (on_bpl or on_tournaments);
 
+-- The name on the Team Admin badge. Nothing else about the member is public.
+create view public.public_team_admins as
+select t.id as team_id, m.full_name_bn as name_bn, m.full_name_en as name_en from public.bpl_teams t join public.members m on m.id = t.team_admin_id where t.deleted_at is null
+union all select t.id, m.full_name_bn, m.full_name_en from public.teams t join public.members m on m.id = t.team_admin_id;
+
 -- ---------- shared views ----------
 create view public.competitions with (security_invoker = on) as
 select 'bpl'::text as type, s.id, s.name as name_bn, s.name_en, s.year, 'cricket'::text as sport_key, 'cricket'::text as engine,
@@ -289,7 +294,7 @@ select m.*, t.season_id, t.name as tournament_name, t.name_en as tournament_name
   a.name as a_name, a.name_en as a_name_en, a.short_name as a_short, a.color as a_color, a.logo_url as a_logo,
   b.name as b_name, b.name_en as b_name_en, b.short_name as b_short, b.color as b_color, b.logo_url as b_logo,
   p.name_bn as mom_bn, p.name_en as mom_en,
-  (select jsonb_agg(jsonb_build_object('team_id', i.batting_team_id, 'runs', i.total_runs, 'wickets', i.wickets, 'balls', i.legal_balls, 'target', i.target, 'overs', i.overs_limit) order by i.number) from public.bpl_innings i where i.match_id = m.id) as innings
+  (select jsonb_agg(jsonb_build_object('team_id', i.batting_team_id, 'runs', i.total_runs, 'wickets', i.wickets, 'balls', i.legal_balls, 'target', i.target, 'overs', i.overs_limit, 'closed', i.is_closed) order by i.number) from public.bpl_innings i where i.match_id = m.id) as innings
 from public.bpl_matches m join public.bpl_tournaments t on t.id = m.tournament_id
 left join public.bpl_teams a on a.id = m.team_a_id left join public.bpl_teams b on b.id = m.team_b_id left join public.bpl_players p on p.id = m.mom_player_id;
 create view public.bpl_scorer_matches with (security_invoker = on) as

@@ -7,7 +7,7 @@ do $$ declare t text; begin
     execute format('revoke all on public.%I from public, anon, authenticated', t);
     execute format('grant all on public.%I to service_role', t);
   end loop;
-  foreach t in array array['public_sponsors', 'competitions', 'bpl_match_list', 'bpl_scorer_matches', 'match_list', 'match_events_active', 'player_stats'] loop
+  foreach t in array array['public_sponsors', 'public_team_admins', 'competitions', 'bpl_match_list', 'bpl_scorer_matches', 'match_list', 'match_events_active', 'player_stats'] loop
     execute format('revoke all on public.%I from public, anon, authenticated', t);
     execute format('grant select on public.%I to authenticated, service_role', t);
     if t <> 'bpl_scorer_matches' then execute format('grant select on public.%I to anon', t); end if;

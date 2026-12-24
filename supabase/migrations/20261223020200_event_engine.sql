@@ -289,7 +289,7 @@ select m.*, t.name_bn as tournament_bn, t.name_en as tournament_en, t.sport_key,
   a.name_bn as a_bn, a.name_en as a_en, a.short_name as a_short, a.color as a_color, a.logo_url as a_logo,
   b.name_bn as b_bn, b.name_en as b_en, b.short_name as b_short, b.color as b_color, b.logo_url as b_logo,
   v.name_bn as venue_bn, v.name_en as venue_en, p.name_bn as mom_bn, p.name_en as mom_en,
-  (select jsonb_agg(jsonb_build_object('team_id', i.batting_team_id, 'runs', i.runs, 'wickets', i.wickets, 'balls', i.legal_balls, 'target', i.target, 'overs', i.overs_limit) order by i.number) from public.innings i where i.match_id = m.id) as innings
+  (select jsonb_agg(jsonb_build_object('team_id', i.batting_team_id, 'runs', i.runs, 'wickets', i.wickets, 'balls', i.legal_balls, 'target', i.target, 'overs', i.overs_limit, 'closed', i.is_closed) order by i.number) from public.innings i where i.match_id = m.id) as innings
 from public.matches m join public.tournaments t on t.id = m.tournament_id join public.sports s on s.key = t.sport_key
 left join public.teams a on a.id = m.team_a_id left join public.teams b on b.id = m.team_b_id
 left join public.venues v on v.id = m.venue_id left join public.tournament_players p on p.id = m.mom_player_id;

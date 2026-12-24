@@ -5,6 +5,7 @@ import { BOARDS, getApplications, getAudit, getLeaders, getMatch, getMatches, ge
 import { exportFile } from './export'
 import { planFixtures } from './fixtures'
 import * as s from './schemas'
+import { lotteryRoutes } from '@/lib/live/admin-routes'
 
 const review = (approve: boolean): Handler => async (c) => c.rpc('bpl_review_applications', { p_ids: [c.id], p_approve: approve, p_reason: approve ? null : (await c.body(s.lock.pick({ reason: true }))).reason })
 export const board = (q: URLSearchParams): Board => { const v = q.get('board') ?? 'runs'; if (!Object.hasOwn(BOARDS, v)) throw new ApiError('INVALID_INPUT'); return v as Board }
@@ -89,5 +90,6 @@ const routes: Record<string, Handler> = {
   'PATCH settings': async (c) => one(await c.client.from('bpl_settings').update(await c.body(s.settings)).eq('season_id', (await c.season()).id).select('*')),
   'GET audit-logs': (c) => getAudit({ action: text(c.query, 'action'), match: text(c.query, 'match'), who: text(c.query, 'who'), from: text(c.query, 'from'), to: text(c.query, 'to'), page: page(c.query) }),
   'GET export/*': (c) => exportFile(c),
+  ...lotteryRoutes('lottery', async (c) => ({ p_season: (await c.season()).id, p_tournament: null })),
 }
 export const adminApi = createApi('/api/admin/bpl', routes)

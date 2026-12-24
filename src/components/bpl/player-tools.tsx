@@ -13,7 +13,7 @@ import { nameOf } from '@/lib/bpl/text'
 import { label } from '@/lib/labels'
 import type { Row } from '@/lib/utils'
 import { bplApi } from './client'
-import { Check, Choose, FormDialog, Text } from './forms'
+import { Check, Choose, FormDialog, Search, Text } from './forms'
 
 export function PlayerForm({ player: p, teams }: { player: Row; teams: Choice[] }) {
   const { t, f } = useI18n()
@@ -26,7 +26,7 @@ export function PlayerForm({ player: p, teams }: { player: Row; teams: Choice[] 
   )
 }
 
-export function TeamForm({ team: x, squad = [], season, budget }: { team?: Row; squad?: Row[]; season: string; budget: number }) {
+export function TeamForm({ team: x, squad = [], season, budget, members = [] }: { team?: Row; squad?: Row[]; season: string; budget: number; members?: Choice[] }) {
   const { t, f } = useI18n(); const [logo, setLogo] = useState<string>(x?.logo_url ?? '')
   return (
     <FormDialog title={x ? t('দল সম্পাদনা', 'Edit team') : t('নতুন দল', 'New team')} submit={t('সংরক্ষণ করুন', 'Save')} success={x ? t('দল হালনাগাদ হয়েছে', 'Team updated') : t('দল তৈরি হয়েছে', 'Team created')}
@@ -36,6 +36,8 @@ export function TeamForm({ team: x, squad = [], season, budget }: { team?: Row; 
       <Text name="short_name" label={t('সংক্ষিপ্ত নাম', 'Short name')} value={x?.short_name} maxLength={5} hint={t('সর্বোচ্চ ৫ অক্ষর', 'Up to 5 characters')} /><Text name="color" label={t('জার্সির রঙ', 'Team colour')} type="color" value={x?.color ?? '#0b6e2e'} />
       <Text name="purse_budget" label={t('বাজেট (টাকা)', 'Budget (BDT)')} type="number" min={0} value={x ? Number(x.purse_budget) : budget} required />
       {x && <Choose name="captain_player_id" label={t('অধিনায়ক', 'Captain')} options={squad.map((p) => ({ value: p.id, label: f.pick(p) }))} value={x.captain_player_id} empty={squad.length ? t('ঠিক হয়নি', 'Not decided') : t('আগে খেলোয়াড় যোগ করুন', 'Add players first')} />}
+      <Text name="max_squad_size" label={t('সর্বোচ্চ খেলোয়াড়', 'Largest squad')} type="number" min={2} max={40} value={x?.max_squad_size} hint={t('খালি রাখলে সিজনের নিয়ম খাটবে। টিম অ্যাডমিন ও অধিনায়কও এর মধ্যে।', 'Empty uses the season rule. The team admin and captain count towards it.')} />
+      <Search name="team_admin_id" label={t('টিম অ্যাডমিন', 'Team admin')} options={members} value={x?.team_admin_id} hint={t('অনুমোদিত সদস্য। তিনি দলের পরিবর্তনের প্রস্তাব দিতে পারবেন।', 'An approved member. They can propose changes to the team.')} className="sm:col-span-2" />
       <Field label={t('লোগো', 'Logo')} className="sm:col-span-2">{(p) => <ImageInput id={p.id} value={logo} onChange={setLogo} />}</Field>
     </FormDialog>
   )

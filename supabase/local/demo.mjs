@@ -163,6 +163,7 @@ export async function seedDemo(db) {
   for (let i = 0; i < 4; i++) {
     const [q] = await admin("insert into matches (tournament_id, stage, round, bracket_pos, match_no, next_match_id, next_slot, team_a_id, team_b_id, scheduled_at) values ($1, 'quarter', 1, $2, $3, $4, $5, $6, $7, $8) returning id", [bad.id, i, i + 1, semis[i >> 1], 'ab'[i % 2], pairs[i * 2], pairs[i * 2 + 1], `2026-12-2${1 + (i >> 1)} 19:00+06`])
     if (i < 3) { await admin('select start_match($1)', [q.id]); await admin("select set_match_result($1, 'completed', $2, 'score', $3, $4, $5::jsonb)", [q.id, pairs[i * 2 + (i % 2)], i % 2 ? 1 : 2, i % 2 ? 2 : 0, JSON.stringify(i % 2 ? [{ a: 21, b: 17 }, { a: 18, b: 21 }, { a: 16, b: 21 }] : [{ a: 21, b: 15 }, { a: 21, b: 18 }])]) }
+    else { await admin("select assign_match_scorer($1, $2, 'primary')", [q.id, users.match_scorer]); await admin('select start_match($1)', [q.id]); for (let n = 0; n < 31; n++) await admin('select match_record_event($1, $2::jsonb)', [q.id, JSON.stringify({ client_uuid: crypto.randomUUID(), kind: 'point', team_id: pairs[i * 2 + (rnd() < 0.6 ? 0 : 1)] })]) }
   }
 
   // ---------- football league ----------
@@ -171,7 +172,7 @@ export async function seedDemo(db) {
   for (const [k, team] of ft.entries()) { fp[team] = []; for (let i = 0; i < 5; i++) { const [bn, en] = nameAt(k * 7 + i + 3); fp[team].push((await admin("insert into tournament_players (tournament_id, name_bn, name_en, role, team_id, status, jersey_no) values ($1, $2, $3, $4, $5, 'sold', $6) returning id", [foot.id, bn, en, i ? 'player' : 'goalkeeper', team, i + 1]))[0].id) } }
   for (const [i, [a, b, ga, gb]] of [[0, 1, 2, 1], [2, 3, 0, 0], [0, 2, 1, 3], [1, 3, null, null]].entries()) {
     const [m] = await admin('insert into matches (tournament_id, match_no, team_a_id, team_b_id, scheduled_at, venue_id) values ($1, $2, $3, $4, $5, $6) returning id', [foot.id, i + 1, ft[a], ft[b], `2026-12-${i < 3 ? 10 + i * 3 : 29} 16:00+06`, venue.id])
-    if (ga === null) continue
+    if (ga === null) { await admin("select assign_match_scorer($1, $2, 'primary')", [m.id, users.match_scorer]); continue }
     await admin('select start_match($1)', [m.id])
     const event = (e) => admin('select match_record_event($1, $2::jsonb)', [m.id, JSON.stringify({ client_uuid: crypto.randomUUID(), ...e })])
     await event({ kind: 'period_start' })

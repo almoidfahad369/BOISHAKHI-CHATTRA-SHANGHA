@@ -23,6 +23,9 @@ export const db = cache(async () => {
   })
 })
 
+/** Reads what any visitor may read. Without cookies, so the answer can be cached for everyone. */
+export const publicDb = () => createClient(serverSupabaseUrl(), SUPABASE_ANON_KEY, { auth: { persistSession: false, autoRefreshToken: false } })
+
 /** Bypasses row level security. Only for steps that have no signed-in user, always after explicit checks. */
 export function adminDb() {
   const key = process.env.SUPABASE_SERVICE_ROLE_KEY

@@ -8,7 +8,7 @@ import { Button } from '@/components/ui/button'
 import { Dialog } from '@/components/ui/dialog'
 import { Field, Select } from '@/components/ui/form'
 import { useAction } from '@/components/use-action'
-import { applyBall, applyCrease, type Live } from '@/lib/bpl/engine'
+import { applyBall, applyCrease, isComplete, type Live } from '@/lib/bpl/engine'
 import { EMPTY, createOutbox, pendingEntries, type Entry } from '@/lib/bpl/outbox'
 import { rateOf, scorecard } from '@/lib/bpl/scorecard'
 import { bplResult, sideName, versus } from '@/lib/bpl/text'
@@ -69,6 +69,7 @@ export function BplScoringConsole({ data, level, auto, autoEnd, dls }: { data: D
       {writer && m.status === 'live' && (!i || (i.is_closed && i.number === 1)
         ? waiting ? <Box><p>{t('ইনিংস শেষ। শেষ বলগুলো পাঠানো হলে দ্বিতীয় ইনিংস শুরু করা যাবে।', 'The innings is over. The second innings can start once the last balls are sent.')}</p></Box> : <InningsForm m={m} players={players} last={i} teams={teams} pending={pending} start={(v) => call('innings', v)} />
         : i.is_closed ? <Box><p>{t('দ্বিতীয় ইনিংস শেষ। ফল হিসাব হচ্ছে।', 'The second innings is over. Working out the result.')}</p></Box>
+          : !autoEnd && isComplete(i) ? <Box title={t('ইনিংস সম্পূর্ণ', 'Innings complete')}><p>{t('সব ওভার, উইকেট বা লক্ষ্য শেষ। নিচে “ইনিংস শেষ” চাপুন, অথবা ভুল হলে শেষ বল বাতিল করুন।', 'The overs, wickets or target are done. Press “End innings” below, or undo the last ball if it was a mistake.')}</p></Box>
           : <Pad i={i} balls={live!.balls} players={players} add={add} />)}
 
       {writer && (m.status === 'live' || (m.status === 'completed' && !!data.balls.length)) && !!i && (
