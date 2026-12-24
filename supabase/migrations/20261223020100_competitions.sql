@@ -299,3 +299,21 @@ from public.bpl_matches m join public.bpl_tournaments t on t.id = m.tournament_i
 left join public.bpl_teams a on a.id = m.team_a_id left join public.bpl_teams b on b.id = m.team_b_id left join public.bpl_players p on p.id = m.mom_player_id;
 create view public.bpl_scorer_matches with (security_invoker = on) as
 select m.*, s.user_id as scorer_user_id, s.permission_level from public.bpl_scorers s join public.bpl_match_list m on m.id = any (s.match_ids) where s.is_active;
+
+-- "select t.*" in a view is fixed when the view is made, so both are made again to show the new columns.
+drop view public.tournament_list; drop view public.team_summary;
+create view public.team_summary with (security_invoker = on) as
+select t.*, coalesce(s.spent, 0)::int as spent, (t.purse - coalesce(s.spent, 0))::int as remaining, coalesce(s.squad, 0)::int as squad_count
+from public.teams t left join lateral (
+  select sum(coalesce(p.sold_price, 0)) as spent, count(*) as squad from public.tournament_players p where p.team_id = t.id
+) s on true;
+create view public.tournament_list with (security_invoker = on) as
+select t.*, s.name_bn as sport_bn, s.name_en as sport_en, s.engine, v.name_bn as venue_bn, v.name_en as venue_en,
+  c.name_bn as champion_bn, c.name_en as champion_en, r.name_bn as runner_bn, r.name_en as runner_en, bp.name_bn as best_bn, bp.name_en as best_en,
+  (select count(*) from public.teams x where x.tournament_id = t.id)::int as team_count,
+  (select count(*) from public.matches x where x.tournament_id = t.id)::int as match_count,
+  (select count(*) from public.tournament_players x where x.tournament_id = t.id and x.status <> 'withdrawn')::int as player_count
+from public.tournaments t join public.sports s on s.key = t.sport_key
+left join public.venues v on v.id = t.venue_id left join public.teams c on c.id = t.champion_team_id
+left join public.teams r on r.id = t.runner_up_team_id left join public.tournament_players bp on bp.id = t.best_player_id;
+grant select on public.team_summary, public.tournament_list to anon, authenticated;

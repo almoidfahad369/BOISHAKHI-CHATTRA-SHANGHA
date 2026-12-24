@@ -36,7 +36,7 @@ export function LivePage({ initial, fixtures }: { initial: LiveView; fixtures?: 
           <div role="group" aria-label={t('রঙের ধরন', 'Colours')} className="flex rounded-md border">{THEMES.map((k) => <button key={k} type="button" aria-pressed={theme === k} onClick={() => save(k)} className={cn('min-h-10 px-3 font-medium first:rounded-l-md last:rounded-r-md', theme === k ? 'bg-primary text-primary-foreground' : 'hover:bg-muted')}>{{ dark: t('গাঢ়', 'Dark'), light: t('হালকা', 'Light'), contrast: t('উচ্চ কনট্রাস্ট', 'High contrast') }[k]}</button>)}</div>
         </div>
         <Tabs.Root defaultValue="now" className="mt-5">
-          <Tabs.List aria-label={t('ম্যাচের তথ্য', 'Match details')} className="scroll-x mb-5 flex gap-1 border-b [scrollbar-width:none]">{tabs.map(([k, text]) => <Tabs.Trigger key={k} value={k} className="-mb-px whitespace-nowrap border-b-3 border-transparent px-4 py-2.5 font-medium text-muted-foreground hover:text-foreground data-[state=active]:border-primary data-[state=active]:text-foreground">{text}</Tabs.Trigger>)}</Tabs.List>
+          <Tabs.List aria-label={t('ম্যাচের তথ্য', 'Match details')} className="scroll-x mb-5 flex gap-1 border-b [scrollbar-width:none]">{tabs.map(([k, text]) => <Tabs.Trigger key={k} value={k} className="-mb-px whitespace-nowrap border-b-3 focus-visible:outline-offset-[-3px] border-transparent px-4 py-2.5 font-medium text-muted-foreground hover:text-foreground data-[state=active]:border-primary data-[state=active]:text-foreground">{text}</Tabs.Trigger>)}</Tabs.List>
           {tabs.map(([k, , body]) => <Tabs.Content key={k} value={k} tabIndex={-1}>{body}</Tabs.Content>)}
         </Tabs.Root>
         {fixtures}

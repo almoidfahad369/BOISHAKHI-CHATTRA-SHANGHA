@@ -13,7 +13,21 @@ import { nameOf } from '@/lib/bpl/text'
 import { label } from '@/lib/labels'
 import type { Row } from '@/lib/utils'
 import { bplApi } from './client'
-import { Check, Choose, FormDialog, Search, Text } from './forms'
+import { Check, Choose, FormDialog, ReasonButton, Search, Text } from './forms'
+
+/** Puts an approved member straight into the season, without waiting for an application. */
+export function AddPlayer({ season, members, teams }: { season: string; members: Choice[]; teams: Choice[] }) {
+  const { t } = useI18n()
+  return (
+    <FormDialog title={t('খেলোয়াড় যোগ করুন', 'Add a player')} description={t('যে সদস্য নিজে আবেদন করেননি, তাঁকে সরাসরি যোগ করুন।', 'Add a member who has not applied.')} submit={t('যোগ করুন', 'Add')} success={t('খেলোয়াড় যোগ হয়েছে', 'Player added')} send={(v) => bplApi('POST', `players?season=${season}`, v)} trigger={<Button><Plus aria-hidden />{t('খেলোয়াড় যোগ করুন', 'Add player')}</Button>}>
+      <Search name="member_id" label={t('সদস্য', 'Member')} options={members} required className="sm:col-span-2" /><Choose name="playing_role" label={t('ভূমিকা', 'Role')} from="bplRole" required /><Choose name="team_id" label={t('দল', 'Team')} options={teams} empty={t('দলহীন', 'No team')} />
+    </FormDialog>
+  )
+}
+export function RemovePlayer({ player: p }: { player: Row }) {
+  const { t, f } = useI18n()
+  return <ReasonButton variant="ghost" title={t(`${f.pick(p)}: সিজন থেকে সরান`, `Remove ${f.pick(p)} from the season`)} body={t('ম্যাচ খেলে থাকলে রেকর্ড থাকবে এবং তিনি "প্রত্যাহার" হিসেবে থাকবেন। না খেলে থাকলে তিনি আবার আবেদন করতে পারবেন।', 'A player with match records is kept as withdrawn. Otherwise the member can apply again.')} confirm={t('সরান', 'Remove')} success={t('খেলোয়াড় সরানো হয়েছে', 'Player removed')} send={(reason) => bplApi('DELETE', `players/${p.id}`, { reason })} aria-label={t(`${f.pick(p)}: সরান`, `Remove ${f.pick(p)}`)}><Trash2 aria-hidden /></ReasonButton>
+}
 
 export function PlayerForm({ player: p, teams }: { player: Row; teams: Choice[] }) {
   const { t, f } = useI18n()

@@ -13,7 +13,8 @@ const optionalWhen = z.union([when, z.literal('').transform(() => null), z.null(
 export const reason = text(300, 5)
 
 const seasonSettings = z.object({ registration_open: z.boolean().default(true), registration_deadline: z.union([day, z.literal('').transform(() => null), z.null()]).default(null), squad_max: int(2, 40).default(15), team_budget: money.default(100000) })
-export const season = z.object({ name: text(120, 2), name_en: text(120).default(''), year: int(2000, 2100), settings_json: seasonSettings })
+export const season = z.object({ name: text(120, 2), name_en: text(120).default(''), year: int(2000, 2100), settings_json: seasonSettings, rules_bn: text(20000).optional(), rules_en: text(20000).optional(), banner_url: z.union([z.string().regex(/^public-media\//), z.literal('').transform(() => null), z.null()]).optional() })
+export const newPlayer = z.object({ member_id: id, playing_role: z.enum(['batsman', 'bowler', 'all_rounder', 'wicket_keeper']), team_id: optionalId })
 export const application = z.object({ playing_role: role, batting_style: batting, bowling_style: bowling, experience: text(600).default(''), preferred_team_id: optionalId })
 export const team = z.object({ name: text(80, 2), name_en: text(80).default(''), short_name: text(5).default(''), color: z.string().regex(/^#[0-9a-fA-F]{6}$/), logo_url: z.union([z.string().regex(/^public-media\//), z.literal('').transform(() => null), z.null()]).optional(), purse_budget: money, captain_player_id: optionalId, team_admin_id: optionalId, max_squad_size: z.union([z.literal('').transform(() => null), int(2, 40), z.null()]).optional() })
 export const player = z.object({ team_id: optionalId, availability_status: z.enum(['available', 'injured', 'unavailable', 'withdrawn']), is_wicketkeeper: z.boolean(), jersey_no: z.union([z.literal('').transform(() => null), int(0, 999), z.null()]).optional(), price: money }).partial()

@@ -195,7 +195,7 @@ export async function seedDemo(db) {
     const [team] = await admin('insert into bpl_teams (season_id, name, name_en, short_name, color, purse_budget) values ($1, $2, $3, $4, $5, 50000) returning id', [bpl.id, bn, en, short, color])
     const own = await raw('select id from bpl_players where application_id = any($1) order by name_bn', [applied.slice(k * 6, k * 6 + 6)])
     for (const [n, p] of own.entries()) await admin('update bpl_players set team_id = $1, price = $2, jersey_no = $3 where id = $4', [team.id, 2000 + Math.floor(rnd() * 8) * 500, n * 7 + 3, p.id])
-    await admin('update bpl_teams set captain_player_id = $1 where id = $2', [own[0].id, team.id]); squads.push({ id: team.id, players: own.map((p) => p.id) })
+    await admin('update bpl_teams set captain_player_id = $1 where id = $2', [own[0].id, team.id]); await admin('update bpl_teams set team_admin_id = $1 where id = $2', [members[k * 6].id, team.id]); squads.push({ id: team.id, players: own.map((p) => p.id) })
   }
   const [cup] = await admin("insert into bpl_tournaments (season_id, name, name_en, format, overs_per_match) values ($1, 'লিগ পর্ব', 'League stage', 'round_robin', 5) returning id", [bpl.id])
   for (const [n, [x, y]] of [[0, 1], [1, 2], [0, 2]].entries()) {

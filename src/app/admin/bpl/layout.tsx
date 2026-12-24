@@ -7,7 +7,7 @@ import { getI18n } from '@/lib/i18n-server'
 
 export default async function BplLayout({ children }: { children: ReactNode }) {
   const access = await requirePage('bpl.manage', 'bpl.score'); const [{ t }, seasons, season] = await Promise.all([getI18n(), getSeasons(), getSeason()])
-  const tabs = ([['', t('সারসংক্ষেপ', 'Overview')], ['/seasons', t('সিজন', 'Seasons')], ['/applications', t('আবেদন', 'Applications')], ['/players', t('খেলোয়াড়', 'Players')], ['/teams', t('দল', 'Teams')], ['/tournaments', t('টুর্নামেন্ট', 'Tournaments')], ['/matches', t('ম্যাচ', 'Matches')], ['/scoring', t('স্কোরিং', 'Scoring')], ['/results', t('ফলাফল', 'Results')], ['/points-table', t('পয়েন্ট টেবিল', 'Points table')], ['/stats', t('পরিসংখ্যান', 'Statistics')], ['/scorers', t('স্কোরার', 'Scorers')], ['/settings', t('সেটিংস', 'Settings')], ['/audit', t('অডিট', 'Audit')]] as const)
+  const tabs = ([['', t('সারসংক্ষেপ', 'Overview')], ['/seasons', t('সিজন', 'Seasons')], ['/applications', t('আবেদন', 'Applications')], ['/players', t('খেলোয়াড়', 'Players')], ['/teams', t('দল', 'Teams')], ['/lottery', t('লটারি', 'Lottery')], ['/tournaments', t('টুর্নামেন্ট', 'Tournaments')], ['/matches', t('ম্যাচ', 'Matches')], ['/scoring', t('স্কোরিং', 'Scoring')], ['/results', t('ফলাফল', 'Results')], ['/points-table', t('পয়েন্ট টেবিল', 'Points table')], ['/stats', t('পরিসংখ্যান', 'Statistics')], ['/scorers', t('স্কোরার', 'Scorers')], ['/settings', t('সেটিংস', 'Settings')], ['/audit', t('অডিট', 'Audit')]] as const)
     .map(([path, label]) => ({ href: `/admin/bpl${path}`, key: path || 'home', label })).filter((x) => can(access, ...bplNeed(x.href)!))
   return (
     <div className="bpl">

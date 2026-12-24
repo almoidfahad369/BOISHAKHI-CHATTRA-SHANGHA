@@ -3,9 +3,9 @@ import type { Tone } from '@/lib/labels'
 import { cn } from '@/lib/utils'
 
 const TONES: Record<Tone, string> = {
-  green: 'bg-[#0b6e2e]/12 text-[#0a5a26] [.stadium_&]:bg-[#4fd07d]/15 [.stadium_&]:text-[#8be8ab]',
-  red: 'bg-[#d90429]/10 text-[#b00321] [.stadium_&]:bg-[#ff5a6e]/15 [.stadium_&]:text-[#ff9aa6]',
-  gold: 'bg-[#ffd166]/35 text-[#6b4a00] [.stadium_&]:bg-[#ffd166]/15 [.stadium_&]:text-[#ffd166]',
+  green: 'bg-[#0b6e2e]/12 text-[#0a5a26] [.stadium_&]:bg-[#4fd07d]/15 [.stadium_&]:text-[#8be8ab] [.contrast_&]:bg-[#7dffa8] [.contrast_&]:text-black',
+  red: 'bg-[#d90429]/10 text-[#b00321] [.stadium_&]:bg-[#ff5a6e]/15 [.stadium_&]:text-[#ff9aa6] [.contrast_&]:bg-[#ff9aa6] [.contrast_&]:text-black',
+  gold: 'bg-[#ffd166]/35 text-[#6b4a00] [.stadium_&]:bg-[#ffd166]/15 [.stadium_&]:text-[#ffd166] [.contrast_&]:bg-[#ffd166] [.contrast_&]:text-black',
   neutral: 'bg-muted text-muted-foreground',
   solid: 'bg-[#d90429] text-white',
 }

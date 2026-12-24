@@ -82,6 +82,16 @@ A season goes like this:
 
 **API.** `/api/admin/bpl/*` and `/api/scorer/*` use the login cookie. `/api/bpl/public/{live/:matchId,points-table,fixtures,stats/leaders}` is open. A refusal is 401, 403, 409 (conflict), 422 (invalid input) or 423 (match locked).
 
+## Live matches, tournaments and the lottery
+
+- **Public pages:** `/live` lists every match in progress. Each match has one address, `/live/<slug>`, with scorecard, commentary and squads. `/live/<slug>/display` is the stadium screen (keys 1, 2, 3 choose the layout, Q the QR code, F full screen). `/live/<slug>/display?preset=broadcast` is an overlay for video streams; add `&bg=green` for a green screen. `/live/<slug>/embed` can be placed on another site.
+- **BPL and tournaments are separate:** `/bpl` for the league, `/tournaments` for football, badminton and other sports.
+- **Scoring:** `/admin/scoring`. A tournament admin assigns a scorer to each match. Football has a real clock, badminton has deuce and best of three, other sports count points or sets. Entries are kept on the phone without a connection and sent later, once only.
+- **Rules per tournament:** minutes per half, points per game, sets, squad size, undo window, banner and rules text are on the tournament form.
+- **Team Admin:** set on the team form. The member then has *My team* in the portal and can propose changes, which staff decide at `/admin/team-requests`.
+- **Lottery (Super Admin only):** `/admin/bpl/lottery` and the *Team lottery* button on a tournament. Every team needs a Team Admin and a captain first. The database draws from a secret seed and publishes its SHA-256 before the first name is shown. After confirmation the seed is shown too, so anyone can check that the result was not changed.
+- **Corrections:** an undone goal, point or ball is never lost. The record of it stays with the name of the person who undid it, and with the reason in every sport except cricket outside the BPL.
+
 ## Security
 
 - Every permission is enforced three times: page guard, Server Action, and row level security in Postgres.

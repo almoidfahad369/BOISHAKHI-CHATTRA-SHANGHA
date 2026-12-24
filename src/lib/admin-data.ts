@@ -26,7 +26,10 @@ export async function loadChoices(names: (Relation | undefined)[], f: Format, t:
     else if (name === 'areas') map((await client.from('areas').select('*').order('sort_order')).data, (r) => ({ value: r.id, label: f.pick(r), note: r.is_active ? undefined : t('নিষ্ক্রিয়', 'Inactive') }))
     else if (name === 'venues') map((await client.from('venues').select('*').eq('is_active', true).order('name_bn')).data, (r) => ({ value: r.id, label: f.pick(r) }))
     else if (name === 'teams') map((await client.from('teams').select('*').eq('tournament_id', tournament ?? '').order('created_at')).data, (r) => ({ value: r.id, label: f.pick(r) }))
-    else if (name === 'players') map((await client.from('tournament_players').select('*').eq('tournament_id', tournament ?? '').order('name_bn')).data, (r) => ({ value: r.id, label: f.pick(r) }))
+    else if (name === 'players') {
+      const [{ data: rows }, { data: teams }] = await Promise.all([client.from('tournament_players').select('*').eq('tournament_id', tournament ?? '').order('name_bn'), client.from('teams').select('id, name_bn, name_en').eq('tournament_id', tournament ?? '')])
+      map(rows, (r) => ({ value: r.id, label: f.pick(r), note: f.pick(teams?.find((x) => x.id === r.team_id)) || undefined }))
+    }
   }))
   return out
 }

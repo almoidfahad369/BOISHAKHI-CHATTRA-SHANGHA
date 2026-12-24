@@ -9,6 +9,7 @@ export const OPTIONS = {
   audience: [['public', 'সবার জন্য', 'Everyone'], ['members', 'শুধু সদস্য', 'Members only']],
   eventAudience: [['public', 'সবার জন্য', 'Everyone'], ['members', 'শুধু সদস্য', 'Members only'], ['committee', 'নির্দিষ্ট কমিটি', 'One committee']],
   eventKind: [['event', 'অনুষ্ঠান', 'Event'], ['meeting', 'সভা', 'Meeting'], ['practice', 'অনুশীলন', 'Practice'], ['ceremony', 'সংবর্ধনা', 'Ceremony']],
+  bestOf: [['1', '১', '1'], ['3', '৩-এর মধ্যে ২', 'Best of 3'], ['5', '৫-এর মধ্যে ৩', 'Best of 5']],
   galleryKind: [['photo', 'ছবি', 'Photo'], ['video', 'ভিডিও', 'Video']],
   galleryCategory: [['bpl', 'BPL', 'BPL'], ['cricket', 'ক্রিকেট', 'Cricket'], ['football', 'ফুটবল', 'Football'], ['badminton', 'ব্যাডমিন্টন', 'Badminton'], ['event', 'অনুষ্ঠান', 'Events'], ['other', 'অন্যান্য', 'Other']],
   tournamentFormat: [['t20_auction', 'নিলামভিত্তিক লিগ (BPL ধাঁচ)', 'Auction league (BPL style)'], ['league', 'লিগ', 'League'], ['league_knockout', 'লিগ ও নকআউট', 'League and knockout'], ['knockout', 'নকআউট', 'Knockout'], ['singles', 'একক', 'Singles'], ['doubles', 'দ্বৈত', 'Doubles'], ['event', 'একদিনের প্রতিযোগিতা', 'One-day event']],

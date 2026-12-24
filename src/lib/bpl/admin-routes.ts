@@ -35,6 +35,8 @@ const routes: Record<string, Handler> = {
   'DELETE teams/:id': (c) => c.rpc('bpl_remove_team', { p_team: c.id }),
 
   'GET players': async (c) => getPlayers((await c.season()).id),
+  'POST players': async (c) => { const v = await c.body(s.newPlayer); return { id: await c.rpc('bpl_add_player', { p_season: (await c.season()).id, p_member: v.member_id, p_role: v.playing_role, p_team: v.team_id ?? null }) } },
+  'DELETE players/:id': async (c) => ({ result: await c.rpc('bpl_remove_player', { p_player: c.id, p_reason: (await c.body(s.lock.pick({ reason: true }))).reason }) }),
   'PATCH players/:id': async (c) => update(c, 'bpl_players', await c.body(s.player)),
 
   'GET tournaments': async (c) => getTournaments((await c.season()).id),

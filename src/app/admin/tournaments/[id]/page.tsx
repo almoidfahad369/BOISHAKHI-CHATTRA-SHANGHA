@@ -24,13 +24,13 @@ export default async function Tournament({ params, searchParams }: { params: Pro
   ]
   const tab = tabs.some((y) => y.key === q.tab) ? q.tab! : 'teams'
   const fixed = { tournament_id: id }
-  const choices = await loadChoices(tab === 'teams' ? ['users'] : tab === 'players' ? ['members', 'teams'] : tab === 'matches' ? ['teams', 'venues'] : ['teams', 'players'], f, t, id)
+  const choices = await loadChoices(tab === 'teams' ? ['users', 'members', 'players'] : tab === 'players' ? ['members', 'teams'] : tab === 'matches' ? ['teams', 'venues'] : ['teams', 'players'], f, t, id)
   const { data: pending } = tab === 'players' ? await client.from('tournament_players').select('*').eq('tournament_id', id).eq('status', 'registered').order('created_at') : { data: [] }
   const { data: matches } = tab === 'matches' ? await client.from('match_list').select('*').eq('tournament_id', id).order('match_no') : { data: [] }
   return (
     <>
       <Link href="/admin/tournaments" className="font-semibold text-brand hover:underline">{t('সব টুর্নামেন্ট', 'All tournaments')}</Link>
-      <PageHead title={f.pick(x)} action={<div className="flex flex-wrap gap-2">{x.format === 't20_auction' && can(access, 'auction.manage') && <Button asChild variant="gold"><Link href={`/auction/${id}`}>{t('নিলাম কক্ষ', 'Auction room')}</Link></Button>}<Button asChild variant="outline"><Link href={`/tournaments/${id}`}>{t('ওয়েবসাইটে দেখুন', 'View on website')}</Link></Button></div>}><Badge tone={TONE[x.status]}>{label('tournamentStatus', x.status, t)}</Badge> {f.pick(x, 'sport')}, {label('tournamentFormat', x.format, t)}</PageHead>
+      <PageHead title={f.pick(x)} action={<div className="flex flex-wrap gap-2">{x.format === 't20_auction' && can(access, 'auction.manage') && <Button asChild variant="gold"><Link href={`/auction/${id}`}>{t('নিলাম কক্ষ', 'Auction room')}</Link></Button>}{can(access, 'lottery.manage') && x.format !== 't20_auction' && x.format !== 'event' && <Button asChild variant="outline"><Link href={`/admin/tournaments/${id}/lottery`}>{t('দল লটারি', 'Team lottery')}</Link></Button>}<Button asChild variant="outline"><Link href={`/tournaments/${id}`}>{t('ওয়েবসাইটে দেখুন', 'View on website')}</Link></Button></div>}><Badge tone={TONE[x.status]}>{label('tournamentStatus', x.status, t)}</Badge> {f.pick(x, 'sport')}, {label('tournamentFormat', x.format, t)}</PageHead>
       <TabLinks label={f.pick(x)} current={tab} tabs={tabs.map((y) => ({ ...y, href: `/admin/tournaments/${id}?tab=${y.key}` }))} />
       {tab === 'teams' && <RecordManager key="teams" resource="teams" rows={(await loadRecords('teams', { fixed, size: 200 })).rows} choices={choices} fixed={fixed} />}
       {tab === 'players' && <>{!!pending?.length && <PendingPlayers players={pending} />}<SearchForm q={q.q}><input type="hidden" name="tab" value="players" /></SearchForm><RecordManager key="players" resource="players" rows={(await loadRecords('players', { fixed, size: 300, q: q.q })).rows} choices={choices} fixed={fixed} /></>}
