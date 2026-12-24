@@ -19,7 +19,9 @@ const config: NextConfig = {
   outputFileTracingIncludes: { '/api/admin/bpl/**': ['./node_modules/@expo-google-fonts/hind-siliguri/{400Regular,700Bold}/*.ttf', './public/images/logo.png'] },
   // Older notifications link to a page name that never existed.
   redirects: async () => [{ source: '/admin/approvals', destination: '/admin/applications', permanent: false }],
-  headers: async () => [{ source: '/:path*', headers }],
+  headers: async () => [{ source: '/:path*', headers },
+    // Made to be shown inside other websites. It holds no session and no form.
+    ...(process.env.VERCEL ? [{ source: '/live/:slug/embed', headers: [{ key: 'Content-Security-Policy', value: "frame-ancestors *; object-src 'none'; base-uri 'self'" }] }] : [])],
   // Local development only: the browser reaches the local API through the same origin.
   rewrites: async () => (local ? [{ source: '/supabase-local/:path*', destination: `${local}/:path*` }] : []),
 }

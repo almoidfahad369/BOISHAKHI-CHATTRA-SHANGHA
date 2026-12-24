@@ -8,9 +8,9 @@ import { db } from '@/lib/supabase/server'
 export default async function SiteLayout({ children }: { children: ReactNode }) {
   const [{ t, f }, access, { data: club }] = await Promise.all([getI18n(), getAccess(), (await db()).from('club_profile').select('*').maybeSingle()])
   const groups: [string, [string, string][]][] = [
-    [t('ক্লাব', 'Club'), [['/about', t('পরিচিতি ও ইতিহাস', 'About and history')], ['/committee', t('কমিটি', 'Committee')], ['/gallery', t('গ্যালারি', 'Gallery')], ['/news', t('সংবাদ', 'News')]]],
-    [t('খেলা', 'Sport'), [['/tournaments', t('চলমান টুর্নামেন্ট', 'Current tournaments')], ['/tournaments?tab=archive', t('আগের আসর ও চ্যাম্পিয়ন', 'Past seasons and champions')], ['/events', t('ইভেন্ট ক্যালেন্ডার', 'Event calendar')]]],
-    [t('সদস্যপদ', 'Membership'), [['/register', t('সদস্য হতে আবেদন', 'Apply for membership')], ['/register/status', t('আবেদনের অবস্থা', 'Application status')], ['/login', t('সদস্য লগইন', 'Member login')]]],
+    [t('ক্লাব', 'Club'), [['/about', t('পরিচিতি ও ইতিহাস', 'About and history')], ['/committee', t('কমিটি', 'Committee')], ['/gallery', t('গ্যালারি', 'Gallery')], ['/news', t('সংবাদ', 'News')], ['/notices', t('নোটিশ', 'Notices')], ['/contact', t('যোগাযোগ', 'Contact')]]],
+    [t('খেলা', 'Sport'), [['/bpl', t('BPL ক্রিকেট', 'BPL Cricket')], ['/tournaments', t('টুর্নামেন্ট', 'Tournaments')], ['/live', t('লাইভ ম্যাচ', 'Live matches')], ['/events', t('ইভেন্ট ক্যালেন্ডার', 'Event calendar')]]],
+    [t('সদস্যপদ', 'Membership'), [['/membership', t('সদস্যপদ সম্পর্কে', 'About membership')], ['/register', t('সদস্য হতে আবেদন', 'Apply for membership')], ['/register/status', t('আবেদনের অবস্থা', 'Application status')], ['/login', t('সদস্য লগইন', 'Member login')]]],
   ]
   return (
     <div className="flex min-h-dvh flex-col">

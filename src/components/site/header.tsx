@@ -13,11 +13,12 @@ export function SiteHeader({ account }: { account: { href: string; staff: boolea
   const path = usePathname()
   const [open, setOpen] = useState(false)
   const links: [string, string][] = [
-    ['/about', t('পরিচিতি', 'About')], ['/committee', t('কমিটি', 'Committee')], ['/tournaments', t('টুর্নামেন্ট', 'Tournaments')],
-    ['/news', t('সংবাদ', 'News')], ['/notices', t('নোটিশ', 'Notices')], ['/events', t('ইভেন্ট', 'Events')], ['/gallery', t('গ্যালারি', 'Gallery')],
+    ['/', t('হোম', 'Home')], ['/about', t('পরিচিতি', 'About')], ['/membership', t('সদস্যপদ', 'Membership')], ['/bpl', t('BPL ক্রিকেট', 'BPL Cricket')], ['/tournaments', t('টুর্নামেন্ট', 'Tournaments')],
+    ['/news', t('সংবাদ ও আপডেট', 'News & Updates')], ['/contact', t('যোগাযোগ', 'Contact')],
   ]
+  const here = (href: string) => (href === '/' ? path === '/' : path === href || path.startsWith(`${href}/`))
   const item = (href: string, text: string, className: string) => (
-    <Link key={href} href={href} onClick={() => setOpen(false)} aria-current={path.startsWith(href) ? 'page' : undefined} className={cn(className, path.startsWith(href) && 'text-brand underline decoration-gold decoration-3 underline-offset-8')}>{text}</Link>
+    <Link key={href} href={href} onClick={() => setOpen(false)} aria-current={here(href) ? 'page' : undefined} className={cn(className, here(href) && 'text-brand underline decoration-gold decoration-3 underline-offset-8')}>{text}</Link>
   )
   return (
     <header className="no-print sticky top-0 z-40 border-b bg-white text-[#10231a]">

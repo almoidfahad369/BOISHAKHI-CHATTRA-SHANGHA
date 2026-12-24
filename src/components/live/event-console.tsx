@@ -59,7 +59,7 @@ export function EventConsole({ view, saved, level, locked }: { view: LiveView; s
         {view.status !== 'completed' && <Decide m={m} disabled={!!waiting} send={(v) => call('result', v)} />}
       </div>}
       {level === 'manage' && view.status !== 'scheduled' && <div><LockMatch id={view.id} locked={locked} /></div>}
-      {!!events.length && <Box title={t('যা ঘটেছে', 'What happened')}><ol className="divide-y">{[...events].reverse().slice(0, 40).map((e) => <li key={e.id} className="flex gap-3 py-2">{view.engine === 'football' && <span className="tnum w-10 shrink-0 text-muted-foreground">{f.num(e.minute)}′</span>}<span>{eventText(e, m, m.players, f, t)}</span></li>)}</ol></Box>}
+      {!!events.length && <Box title={t('যা ঘটেছে', 'What happened')}><ol className="divide-y">{[...events].reverse().slice(0, 12).map((e) => <li key={e.id} className="flex gap-3 py-2">{view.engine === 'football' && <span className="tnum w-10 shrink-0 text-muted-foreground">{f.num(e.minute)}′</span>}<span>{eventText(e, m, m.players, f, t)}</span></li>)}</ol></Box>}
     </div>
   )
 }
@@ -80,7 +80,7 @@ function Head({ m }: { m: LiveView }) {
   )
 }
 
-const SHOW = ['goal', 'penalty', 'own_goal', 'penalty_missed', 'yellow', 'red', 'substitution'] as const
+const SHOW = ['goal', 'penalty', 'penalty_missed', 'own_goal', 'yellow', 'red', 'substitution'] as const
 type Kind = (typeof SHOW)[number]
 function Football({ m, add }: { m: LiveView; add: Add }) {
   const { t, f } = useI18n(); const [form, setForm] = useState<{ side: Side; kind: Kind } | null>(null); const open = m.phase === 'playing'; const shootout = m.phase === 'penalties'
@@ -89,7 +89,7 @@ function Football({ m, add }: { m: LiveView; add: Add }) {
     : m.phase === 'over' && m.score.a === m.score.b && m.period === 2 ? [[3, t('অতিরিক্ত সময় শুরু', 'Start extra time')], [5, t('টাইব্রেকার শুরু', 'Start the shoot-out')]] : m.phase === 'over' && m.score.a === m.score.b && m.period === 4 ? [[5, t('টাইব্রেকার শুরু', 'Start the shoot-out')]] : []
   const buttons = (side: Side) => { const kinds: Kind[] = shootout ? ['penalty', 'penalty_missed'] : open ? [...SHOW] : ['yellow', 'red', 'substitution']; return (
     <div key={side} className="rounded-lg border bg-card p-3"><h2 className="mb-3 truncate text-xl">{teamOf(m, side, f, t)}</h2>
-      <div className="grid grid-cols-2 gap-2">{kinds.map((k, n) => <button key={k} type="button" onClick={() => setForm({ side, kind: k })} className={cn('min-h-12 rounded-md px-2 font-semibold transition-transform active:translate-y-px', n === 0 && (open || shootout) ? cn('bg-gold font-display text-2xl font-extrabold text-[#10231a]', !shootout && 'col-span-2 min-h-18') : k === 'yellow' ? 'bg-[#f5c518] text-[#10231a]' : k === 'red' ? 'bg-[#d90429] text-white' : 'bg-muted hover:brightness-125', k === 'substitution' && 'col-span-2')}>{names[k]}</button>)}</div></div>) }
+      <div className="grid grid-cols-2 gap-2">{kinds.map((k, n) => <button key={k} type="button" onClick={() => setForm({ side, kind: k })} className={cn('min-h-12 rounded-md px-2 font-semibold transition-transform active:translate-y-px', n === 0 && (open || shootout) ? cn('bg-gold font-display text-2xl font-extrabold text-[#10231a]', !shootout && 'col-span-2 min-h-18') : k === 'yellow' ? 'bg-[#f5c518] text-[#10231a]' : k === 'red' ? 'bg-[#d90429] text-white' : 'bg-muted hover:brightness-125', (k === 'substitution' || k === 'own_goal') && 'col-span-2')}>{names[k]}</button>)}</div></div>) }
   return (
     <>
       {!!next.length && <Box><div className="grid gap-2 sm:auto-cols-fr sm:grid-flow-col">{next.map(([period, text]) => <Button key={period} size="lg" onClick={() => add({ kind: 'period_start', period })}><Play aria-hidden />{text}</Button>)}</div></Box>}

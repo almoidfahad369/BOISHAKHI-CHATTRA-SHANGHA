@@ -50,8 +50,14 @@
   color: var(--fg);
 }
 
-/* BPL module accents, used only inside /admin/bpl */
-.bpl { --bpl-green: #0b6e2e; --bpl-night: #06351a; --bpl-red: #d90429; --bpl-gold: #ffd166; }
+/* High contrast, for bright sun and weak eyes */
+.contrast {
+  --bg: #000000; --fg: #ffffff; --card: #000000; --muted: #1c1c1c; --muted-fg: #ffffff; --line: #ffffff; --primary: #ffe600; --primary-fg: #000000; --red: #ff8080;
+  color-scheme: dark; background: var(--bg); color: var(--fg);
+}
+
+/* BPL accents */
+:root { --bpl-green: #0b6e2e; --bpl-night: #06351a; --bpl-red: #d90429; --bpl-gold: #ffd166; }
 .bpl-stripe { height: 5px; background: linear-gradient(90deg, var(--bpl-green) 0 55%, var(--bpl-red) 55% 80%, var(--bpl-gold) 80%); }
 
 @layer base {
@@ -71,6 +77,12 @@
 
 @keyframes live-dot { 50% { opacity: 0.25; } }
 .live-dot { animation: live-dot 1.4s ease-in-out infinite; }
+
+/* Stadium screen: every size is a share of the screen, wide or tall */
+.board { --u: min(1vw, 1.78vh); }
+@media (orientation: portrait) { .board { --u: min(1.9vw, 1.05vh); } }
+@keyframes ticker { to { transform: translateX(-50%); } }
+.ticker { animation: ticker linear infinite; }
 
 @media (prefers-reduced-motion: reduce) {
   *, ::before, ::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }

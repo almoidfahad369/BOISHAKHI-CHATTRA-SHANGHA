@@ -22,7 +22,7 @@ export default async function Events({ searchParams }: { searchParams: Promise<{
     client.from('match_list').select('*').gte('scheduled_at', from).lt('scheduled_at', to).order('scheduled_at'),
   ])
   const items = [...(events ?? []).map((e) => ({ id: e.id, at: e.starts_at, title: f.pick(e, 'title'), sub: f.pick(e, 'location'), body: f.pick(e, 'body'), tag: label('eventKind', e.kind, t), href: null as string | null })),
-    ...(matches ?? []).map((m) => ({ id: m.id, at: m.scheduled_at, title: `${f.pick(m, 'a') || t('নির্ধারিত হয়নি', 'To be decided')} ${t('বনাম', 'v')} ${f.pick(m, 'b') || t('নির্ধারিত হয়নি', 'To be decided')}`, sub: f.pick(m, 'tournament'), body: '', tag: t('ম্যাচ', 'Match'), href: `/matches/${m.id}` }))].sort((a, b) => a.at.localeCompare(b.at))
+    ...(matches ?? []).map((m) => ({ id: m.id, at: m.scheduled_at, title: `${f.pick(m, 'a') || t('নির্ধারিত হয়নি', 'To be decided')} ${t('বনাম', 'v')} ${f.pick(m, 'b') || t('নির্ধারিত হয়নি', 'To be decided')}`, sub: f.pick(m, 'tournament'), body: '', tag: t('ম্যাচ', 'Match'), href: `/live/${m.public_slug}` }))].sort((a, b) => a.at.localeCompare(b.at))
   const [y, m] = month.split('-').map(Number); const days = new Date(Date.UTC(y, m, 0)).getUTCDate(); const lead = new Date(Date.UTC(y, m - 1, 1)).getUTCDay()
   const byDay = Map.groupBy(items, (i) => dhakaDay(i.at))
   const week = [t('রবি', 'Sun'), t('সোম', 'Mon'), t('মঙ্গল', 'Tue'), t('বুধ', 'Wed'), t('বৃহঃ', 'Thu'), t('শুক্র', 'Fri'), t('শনি', 'Sat')]

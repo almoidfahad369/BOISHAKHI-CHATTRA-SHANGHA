@@ -10,7 +10,7 @@ import { LiveBadge, TeamMark } from '@/components/ui/display'
 export async function MatchCard({ match: m, showTournament, className }: { match: Row; showTournament?: boolean; className?: string }) {
   const { t, f } = await getI18n()
   return (
-    <Link href={`/matches/${m.id}`} className={cn('flex h-full flex-col rounded-lg border bg-card p-4 transition-colors hover:border-primary', className)}>
+    <Link href={`/live/${m.public_slug}`} className={cn('flex h-full flex-col rounded-lg border bg-card p-4 transition-colors hover:border-primary', className)}>
       <div className="mb-3 flex items-center justify-between gap-3 text-[0.95rem] text-muted-foreground">
         <span className="truncate">{showTournament ? f.pick(m, 'tournament') : `${label('matchStage', m.stage, t)}, ${t('ম্যাচ', 'match')} ${f.num(m.match_no)}`}</span>
         {m.status === 'live' ? <LiveBadge>{t('লাইভ', 'Live')}</LiveBadge> : <time className="whitespace-nowrap" dateTime={m.scheduled_at ?? undefined}>{m.scheduled_at ? f.dateTime(m.scheduled_at) : t('সময় পরে জানানো হবে', 'Time to be announced')}</time>}

@@ -80,3 +80,12 @@ export async function getSquads(kind: Kind, id: string): Promise<Squad[]> {
       players: squad.map((p) => ({ id: p.id, bn: p.name_bn, en: p.name_en || p.name_bn, role: p.playing_role ?? p.role, jersey: p.jersey_no, captain: p.is_captain ?? t.captain_player_id === p.id, keeper: p.is_wicketkeeper ?? p.role === 'wicket_keeper', admin: p.id === plays?.id })) }
   })
 }
+
+export type PublicSponsor = { id: string; name: string; logo_url: string | null; website: string | null }
+export const getSponsors = cache(async (where: 'bpl' | 'tournaments') => rows(await publicDb().from('public_sponsors').select('id, name, logo_url, website').eq(where === 'bpl' ? 'on_bpl' : 'on_tournaments', true).order('sort_order').order('name').limit(40)) as PublicSponsor[])
+export const getGallery = cache(async (category: string) => rows(await publicDb().from('gallery_items').select('id, kind, title_bn, title_en, media_url, taken_on').eq('category', category).order('taken_on', { ascending: false }).limit(12)))
+export const getBplAwards = cache(async (season: string) => {
+  const list = rows(await publicDb().from('bpl_awards').select('award, team_id').eq('season_id', season).in('award', ['champion', 'runner_up'])); if (!list.length) return {}
+  const teams = rows(await publicDb().from('bpl_teams').select('id, name, name_en').in('id', list.map((a) => a.team_id))); const find = (award: string) => { const x = teams.find((team) => team.id === list.find((a) => a.award === award)?.team_id); return x ? { name_bn: x.name as string, name_en: x.name_en as string } : undefined }
+  return { champion: find('champion'), runner: find('runner_up') }
+})

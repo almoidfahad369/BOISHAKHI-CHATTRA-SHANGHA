@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import { CalendarDays, MapPin } from 'lucide-react'
 import { LiveRefresh } from '@/components/live-refresh'
+import { LiveHome } from '@/components/live/live-home'
 import { HeroCrest, Rise } from '@/components/site/hero-motion'
 import { NoticeList } from '@/components/site/notice-list'
 import { SectionHead } from '@/components/site/section-head'
@@ -10,6 +11,7 @@ import { Badge, Empty } from '@/components/ui/display'
 import { mediaUrl } from '@/lib/env'
 import { getI18n } from '@/lib/i18n-server'
 import { label } from '@/lib/labels'
+import { getActive } from '@/lib/live/data'
 import { db } from '@/lib/supabase/server'
 
 export default async function Home() {
@@ -18,7 +20,7 @@ export default async function Home() {
   const now = new Date().toISOString()
   const [club, stats, live, next, last, tournaments, notices, news, events] = await Promise.all([
     client.from('club_profile').select('*').maybeSingle(), client.rpc('public_stats'),
-    client.from('match_list').select('*').eq('status', 'live').order('scheduled_at').limit(3),
+    getActive(),
     client.from('match_list').select('*').eq('status', 'scheduled').gte('scheduled_at', now).order('scheduled_at').limit(3),
     client.from('match_list').select('*').eq('status', 'completed').order('completed_at', { ascending: false }).limit(3),
     client.from('tournament_list').select('*').in('status', ['registration', 'auction', 'ongoing']).order('start_date').limit(6),
@@ -26,7 +28,7 @@ export default async function Home() {
     client.from('news').select('*').order('published_at', { ascending: false }).limit(3),
     client.from('events').select('*').eq('audience', 'public').gte('starts_at', now).order('starts_at').limit(4),
   ])
-  const matches = [...(live.data ?? []), ...(next.data ?? []), ...(last.data ?? [])].slice(0, 3)
+  const matches = [...(next.data ?? []), ...(last.data ?? [])].slice(0, 3)
   const list = tournaments.data ?? []
   const featured = list.find((x) => x.status === 'registration') ?? list.find((x) => x.status === 'auction') ?? list[0]
   const [lead, ...restNews] = news.data ?? []
@@ -36,7 +38,7 @@ export default async function Home() {
   ]
   return (
     <>
-      <LiveRefresh tables={['matches', 'innings']} poll={45} />
+      <LiveRefresh tables={['matches']} poll={120} />
       <section className="stadium relative isolate overflow-hidden">
         <img src="/images/hero-ground.jpg" alt="" className="absolute inset-0 -z-10 size-full object-cover object-[70%_60%]" fetchPriority="high" />
         <div className="absolute inset-0 -z-10 bg-[linear-gradient(90deg,rgba(4,23,13,.92),rgba(4,23,13,.72)_55%,rgba(4,23,13,.35)),linear-gradient(0deg,#04170d,transparent_45%)]" aria-hidden />
@@ -54,7 +56,7 @@ export default async function Home() {
           <div className="hidden lg:block"><HeroCrest /></div>
         </div>
         {matches.length > 0 && (
-          <div className="shell pb-10"><h2 className="mb-3 text-xl">{live.data?.length ? t('এখন মাঠে', 'On the field now') : t('ম্যাচ', 'Matches')}</h2>
+          <div className="shell pb-10"><h2 className="mb-3 text-xl">{next.data?.length ? t('সামনের ম্যাচ', 'Next matches') : t('সর্বশেষ ফল', 'Latest results')}</h2>
             <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-3">{matches.map((m) => <MatchCard key={m.id} match={m} showTournament className="glass" />)}</div>
           </div>
         )}
@@ -86,6 +88,8 @@ export default async function Home() {
           </div>
         </section>
       )}
+
+      <LiveHome initial={live} />
 
       <div className="shell grid gap-12 py-14 lg:grid-cols-[1.35fr_1fr]">
         <section>

@@ -10,7 +10,7 @@ export const OPTIONS = {
   eventAudience: [['public', 'সবার জন্য', 'Everyone'], ['members', 'শুধু সদস্য', 'Members only'], ['committee', 'নির্দিষ্ট কমিটি', 'One committee']],
   eventKind: [['event', 'অনুষ্ঠান', 'Event'], ['meeting', 'সভা', 'Meeting'], ['practice', 'অনুশীলন', 'Practice'], ['ceremony', 'সংবর্ধনা', 'Ceremony']],
   galleryKind: [['photo', 'ছবি', 'Photo'], ['video', 'ভিডিও', 'Video']],
-  galleryCategory: [['cricket', 'ক্রিকেট', 'Cricket'], ['football', 'ফুটবল', 'Football'], ['badminton', 'ব্যাডমিন্টন', 'Badminton'], ['event', 'অনুষ্ঠান', 'Events'], ['other', 'অন্যান্য', 'Other']],
+  galleryCategory: [['bpl', 'BPL', 'BPL'], ['cricket', 'ক্রিকেট', 'Cricket'], ['football', 'ফুটবল', 'Football'], ['badminton', 'ব্যাডমিন্টন', 'Badminton'], ['event', 'অনুষ্ঠান', 'Events'], ['other', 'অন্যান্য', 'Other']],
   tournamentFormat: [['t20_auction', 'নিলামভিত্তিক লিগ (BPL ধাঁচ)', 'Auction league (BPL style)'], ['league', 'লিগ', 'League'], ['league_knockout', 'লিগ ও নকআউট', 'League and knockout'], ['knockout', 'নকআউট', 'Knockout'], ['singles', 'একক', 'Singles'], ['doubles', 'দ্বৈত', 'Doubles'], ['event', 'একদিনের প্রতিযোগিতা', 'One-day event']],
   tournamentStatus: [['draft', 'খসড়া', 'Draft'], ['registration', 'নিবন্ধন চলছে', 'Registration open'], ['auction', 'নিলাম', 'Auction'], ['ongoing', 'চলমান', 'Ongoing'], ['completed', 'সমাপ্ত', 'Completed'], ['cancelled', 'বাতিল', 'Cancelled']],
   playerCategory: [['A', 'এ', 'A'], ['B', 'বি', 'B'], ['C', 'সি', 'C'], ['Uncapped', 'আনক্যাপড', 'Uncapped']],

@@ -11,8 +11,8 @@ import { Choose, FormDialog, Text } from './forms'
 
 export function BallMark({ ball: b }: { ball: Row }) {
   const { t, f } = useI18n(); const extra = { wide: 'Wd', noball: 'Nb', bye: 'B', legbye: 'Lb' }[b.extra_type as string]; const taken = b.extra_type === 'wide' ? b.extra_runs - 1 : b.extra_type === 'noball' ? b.runs : b.extra_runs
-  const text = b.wicket_type ? 'W' : extra ? `${extra}${taken ? f.num(taken) : ''}` : f.num(b.runs)
-  return <span title={b.wicket_type ? label('wicket', b.wicket_type, t) : undefined} className={cn('tnum grid h-9 min-w-9 place-items-center rounded-full border px-1.5 text-[0.95rem] font-bold', b.wicket_type ? 'border-transparent bg-[#d90429] text-white' : b.runs === 6 ? 'border-transparent bg-gold text-[#10231a]' : b.runs === 4 ? 'border-transparent bg-[#4fd07d] text-[#04170d]' : 'bg-muted')}>{text}</span>
+  const hurt = b.wicket_type === 'retired_hurt'; const text = hurt ? 'R' : b.wicket_type ? 'W' : extra ? `${extra}${taken ? f.num(taken) : ''}` : f.num(b.runs)
+  return <span title={b.wicket_type ? label('wicket', b.wicket_type, t) : undefined} className={cn('tnum grid h-9 min-w-9 place-items-center rounded-full border px-1.5 text-[0.95rem] font-bold', b.wicket_type && !hurt ? 'border-transparent bg-[#d90429] text-white' : b.runs === 6 ? 'border-transparent bg-gold text-[#10231a]' : b.runs === 4 ? 'border-transparent bg-[#4fd07d] text-[#04170d]' : 'bg-muted')}>{text}</span>
 }
 
 type Props = { innings: Row[]; balls: Row[]; players: Row[] }
