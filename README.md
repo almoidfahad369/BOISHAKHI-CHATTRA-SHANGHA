@@ -73,6 +73,7 @@ A season goes like this:
 | Path | What it holds |
 | --- | --- |
 | `supabase/migrations/20261223010*_bpl_*.sql` | Tables, workflow, ball engine, access rules |
+| `supabase/migrations/2026122505*_lottery_*.sql` | Player categories, the balanced draw, the public lottery views |
 | `src/lib/bpl/access.ts` | Which permission each page and API path needs |
 | `src/lib/bpl/{admin,scorer,public}-routes.ts` | Every API endpoint |
 | `src/lib/bpl/{engine,outbox}.ts` | Scoring without a connection |
@@ -89,7 +90,10 @@ A season goes like this:
 - **Scoring:** `/admin/scoring`. A tournament admin assigns a scorer to each match. Football has a real clock, badminton has deuce and best of three, other sports count points or sets. Entries are kept on the phone without a connection and sent later, once only.
 - **Rules per tournament:** minutes per half, points per game, sets, squad size, undo window, banner and rules text are on the tournament form.
 - **Team Admin:** set on the team form. The member then has *My team* in the portal and can propose changes, which staff decide at `/admin/team-requests`.
-- **Lottery (Super Admin only):** `/admin/bpl/lottery` and the *Team lottery* button on a tournament. Every team needs a Team Admin and a captain first. The database draws from a secret seed and publishes its SHA-256 before the first name is shown. After confirmation the seed is shown too, so anyone can check that the result was not changed.
+- **Lottery (Super Admin runs it, every admin may watch):** `/admin/bpl/lottery` and the *Team lottery* button on a tournament. Every team needs a Team Admin and a captain first. The database draws from a secret seed and publishes its SHA-256 before the first name is shown. After confirmation the seed is shown too, so anyone can check that the result was not changed.
+- **Balanced draw for BPL:** every player of the season carries one category (`A`, `B`, `C`…), and every team receives the set number of players from every category. The rest of the pool goes to the teams with the smallest squads, inside the squad cap. The draw cannot start while a player has no category or a category has too few players; the page names them. The Super Admin sets the number per category on the prepared lottery.
+- **While it runs:** `/bpl/lottery/live` is the public screen, `/api/public/bpl/lottery/active` is the open answer it reads, and the home page shows the last name and the count of every team. The public section disappears the moment the last name is shown; the result waits on `/bpl/lottery/results/<id>` until the Super Admin confirms it.
+- **By hand, never silently:** a player can be added, moved or removed, but only with a reason, and the reason and the name of the person stay in the audit trail.
 - **Corrections:** an undone goal, point or ball is never lost. The record of it stays with the name of the person who undid it, and with the reason in every sport except cricket outside the BPL.
 
 ## Security
