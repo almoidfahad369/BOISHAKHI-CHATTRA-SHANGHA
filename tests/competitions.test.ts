@@ -158,7 +158,13 @@ describe('BPL season: teams, engine and lottery', () => {
   })
 
   it('is for the Super Admin only, after the deadline, with an admin and a captain in every team', async () => {
-    for (const who of ['bpl', 'sports', 'm1']) { await expect(as(who, 'select lottery_view($1, null)', [ids.season])).rejects.toThrow('FORBIDDEN'); await expect(as(who, 'select lottery_create($1, null)', [ids.season])).rejects.toThrow('FORBIDDEN') }
+    // Any admin may watch a draw, but only the Super Admin may open or run one.
+    for (const who of ['bpl', 'sports']) {
+      expect((await as(who, 'select lottery_view($1, null) as v', [ids.season]))[0].v).toBeTruthy()
+      await expect(as(who, 'select lottery_create($1, null)', [ids.season])).rejects.toThrow('FORBIDDEN')
+      await expect(as(who, 'select lottery_setup($1, 1)', [ids.season])).rejects.toThrow('FORBIDDEN')
+    }
+    for (const who of ['m1']) { await expect(as(who, 'select lottery_view($1, null)', [ids.season])).rejects.toThrow('FORBIDDEN'); await expect(as(who, 'select lottery_create($1, null)', [ids.season])).rejects.toThrow('FORBIDDEN') }
     await expect(as('super', 'select * from lottery_assignments')).rejects.toThrow('permission denied')
     await raw("update bpl_seasons set settings_json = settings_json || '{\"registration_deadline\": \"2099-01-01\"}' where id = $1", [ids.season])
     await expect(start()).rejects.toThrow('DEADLINE_OPEN')

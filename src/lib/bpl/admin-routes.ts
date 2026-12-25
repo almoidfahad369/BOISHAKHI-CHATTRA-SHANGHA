@@ -6,6 +6,7 @@ import { exportFile } from './export'
 import { planFixtures } from './fixtures'
 import * as s from './schemas'
 import { lotteryRoutes } from '@/lib/live/admin-routes'
+import * as l from '@/lib/live/schemas'
 
 const review = (approve: boolean): Handler => async (c) => c.rpc('bpl_review_applications', { p_ids: [c.id], p_approve: approve, p_reason: approve ? null : (await c.body(s.lock.pick({ reason: true }))).reason })
 export const board = (q: URLSearchParams): Board => { const v = q.get('board') ?? 'runs'; if (!Object.hasOwn(BOARDS, v)) throw new ApiError('INVALID_INPUT'); return v as Board }
@@ -93,5 +94,8 @@ const routes: Record<string, Handler> = {
   'GET audit-logs': (c) => getAudit({ action: text(c.query, 'action'), match: text(c.query, 'match'), who: text(c.query, 'who'), from: text(c.query, 'from'), to: text(c.query, 'to'), page: page(c.query) }),
   'GET export/*': (c) => exportFile(c),
   ...lotteryRoutes('lottery', async (c) => ({ p_season: (await c.season()).id, p_tournament: null })),
+  // The categories of a season: every player gets one, and every team gets one from each.
+  'POST lottery/categories': async (c) => { const v = await c.body(l.saveCategories); return { count: await c.rpc('bpl_category_save', { p_season: (await c.season()).id, p_items: v.items }) } },
+  'POST lottery/categories/assign': async (c) => { const v = await c.body(l.assignCategories); return { count: await c.rpc('bpl_category_assign', { p_season: (await c.season()).id, p_player_ids: v.player_ids, p_category_id: v.category_id ?? null }) } },
 }
 export const adminApi = createApi('/api/admin/bpl', routes)

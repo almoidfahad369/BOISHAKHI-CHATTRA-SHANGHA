@@ -84,3 +84,8 @@ export function cricketView(summary: LiveSummary, m: Row, innings: Row[], balls:
 }
 export const playerView = (p: Row, captain: boolean): LivePlayer => ({ ...names(p.name_bn, p.name_en), id: p.id, team: p.team_id, jersey: p.jersey_no ?? null, captain, keeper: !!p.is_wicketkeeper || (p.playing_role ?? p.role) === 'wicket_keeper', role: p.playing_role ?? p.role })
 export const eventView = (m: Row) => (e: Row): LiveEvent => ({ id: e.id, kind: e.kind, side: sideOf(m, e.team_id), player: e.player_id, other: e.assist_id, minute: e.minute, period: e.period, value: e.value, at: e.occurred_at })
+
+// ---------- the lottery, as everyone sees it ----------
+export type LotteryTeam = { id: string; name_bn: string; name_en: string; short_name: string; color: string; logo_url: string | null; size: number; cap: number }
+export type LotteryPick = { draw_no: number; category: string | null; name_bn: string; name_en: string; role: string; photo: string | null; team_id: string }
+export type LotteryPublic = { id: string; status: string; started_at: string | null; pool_size: number; min_per_category: number; competition: Name | null; teams: LotteryTeam[]; picks: LotteryPick[] }

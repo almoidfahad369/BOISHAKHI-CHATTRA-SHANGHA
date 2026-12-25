@@ -8,7 +8,7 @@ export type Permission =
   | 'members.view' | 'members.review' | 'members.approve' | 'areas.manage' | 'roles.manage' | 'audit.view' | 'backup.export'
   | 'committee.manage' | 'club.manage' | 'notices.manage' | 'events.manage' | 'attendance.manage' | 'feedback.manage' | 'content.manage'
   | 'sports.manage' | 'tournaments.manage' | 'auction.manage' | 'scoring.manage' | 'finance.manage' | 'reports.view' | 'notifications.view'
-  | 'bpl.manage' | 'bpl.score' | 'bpl.settings' | 'matches.score' | 'lottery.manage'
+  | 'bpl.manage' | 'bpl.score' | 'bpl.settings' | 'matches.score' | 'lottery.manage' | 'bpl.view'
 
 export type Access = { id: string; full_name: string; mobile: string | null; email: string | null; roles: string[]; permissions: Permission[] }
 

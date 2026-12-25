@@ -1,7 +1,7 @@
 import 'server-only'
 import { NextResponse } from 'next/server'
 import { adminDb } from '@/lib/supabase/server'
-import { KINDS, getActive, getCompetition, getFixtures, getLeaderboards, getLive, getSquads, getStandings, type Kind } from './data'
+import { KINDS, getActive, getActiveLottery, getCompetition, getFixtures, getLeaderboards, getLive, getLotteryResult, getSquads, getStandings, type Kind } from './data'
 
 /** Fresh enough for a live score, and one database read serves everyone who asks in the same moment. */
 const LIVE = 'public, max-age=0, s-maxage=2, stale-while-revalidate=4'; const SLOW = 'public, max-age=0, s-maxage=20, stale-while-revalidate=60'
@@ -24,6 +24,12 @@ export async function publicLiveApi(request: Request, { params }: { params: Prom
     if (area === 'live' && path.length === 2) {
       if (one === 'active') return reply(await getActive(), LIVE)
       const view = await getLive(one); return view ? reply(view, LIVE) : fail(404, 'NOT_FOUND', 'No match has this address.')
+    }
+    if (area === 'bpl' && one === 'lottery') {
+      if (path.length === 3 && two === 'active') return reply(await getActiveLottery(), LIVE)
+      if (path.length === 4 && two === 'sessions' && UUID.test(three ?? '')) {
+        const result = await getLotteryResult(three); return result ? reply(result, SLOW) : fail(404, 'NOT_FOUND', 'No finished lottery has this address.')
+      }
     }
     if (area === 'competitions' && KINDS.includes(one as Kind) && UUID.test(two ?? '')) {
       const kind = one as Kind; if (!(await getCompetition(kind, two))) return fail(404, 'NOT_FOUND', 'No competition has this address.')

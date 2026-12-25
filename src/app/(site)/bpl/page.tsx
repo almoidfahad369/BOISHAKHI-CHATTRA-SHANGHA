@@ -3,6 +3,7 @@ import Link from 'next/link'
 import { Trophy } from 'lucide-react'
 import { Leaders, MatchList, Rules, SponsorRow, SquadList, Standings, coming, recent } from '@/components/live/competition'
 import { LiveList } from '@/components/live/live-home'
+import { LotteryHome } from '@/components/live/lottery-public'
 import { isOn } from '@/components/live/text'
 import { GalleryGrid } from '@/components/site/gallery-grid'
 import { SectionHead } from '@/components/site/section-head'
@@ -11,12 +12,12 @@ import { Empty } from '@/components/ui/display'
 import { TabLinks } from '@/components/ui/tabs'
 import { mediaUrl } from '@/lib/env'
 import { getI18n } from '@/lib/i18n-server'
-import { getActive, getBplAwards, getCompetitions, getFixtures, getGallery, getLeaderboards, getSponsors, getSquads, getStandings } from '@/lib/live/data'
+import { getActive, getActiveLottery, getBplAwards, getCompetitions, getFixtures, getGallery, getLeaderboards, getSponsors, getSquads, getStandings } from '@/lib/live/data'
 
 export async function generateMetadata(): Promise<Metadata> { const { t } = await getI18n(); return { title: t('BPL ক্রিকেট', 'BPL Cricket'), description: t('বৈশাখী প্রিমিয়ার লিগের লাইভ স্কোর, সূচি, পয়েন্ট টেবিল, দল ও পরিসংখ্যান।', 'Live scores, fixtures, points table, squads and statistics of the Boishakhi Premier League.') } }
 
 export default async function Bpl({ searchParams }: { searchParams: Promise<{ tab?: string; season?: string }> }) {
-  const [{ t, f }, q, seasons, active] = await Promise.all([getI18n(), searchParams, getCompetitions('bpl'), getActive()])
+  const [{ t, f }, q, seasons, active, lottery] = await Promise.all([getI18n(), searchParams, getCompetitions('bpl'), getActive(), getActiveLottery()])
   const season = seasons.find((s) => s.id === q.season) ?? seasons.find((s) => s.status === 'ongoing') ?? seasons[0]
   if (!season) return <div className="stadium min-h-[70dvh]"><div className="shell py-16"><h1 className="text-4xl sm:text-6xl">{t('বৈশাখী প্রিমিয়ার লিগ', 'Boishakhi Premier League')}</h1><Empty className="mt-8 rounded-lg border" title={t('পরের মৌসুম শিগগিরই ঘোষণা হবে', 'The next season will be announced soon')} action={<Button asChild><Link href="/membership">{t('সদস্য হয়ে খেলুন', 'Join the club to play')}</Link></Button>} /></div></div>
   const [matches, table, squads, boards, sponsors, photos, awards] = await Promise.all([getFixtures('bpl', season.id), getStandings('bpl', season.id), getSquads('bpl', season.id), getLeaderboards('bpl', season.id), getSponsors('bpl'), getGallery('bpl'), getBplAwards(season.id)])
@@ -38,6 +39,7 @@ export default async function Bpl({ searchParams }: { searchParams: Promise<{ ta
       </header>
       <div className="shell py-7">
         {(live.length > 0 || season.status === 'ongoing') && <LiveList initial={active} only={{ scope: 'bpl', competition: season.id }} className="mb-8" />}
+        <LotteryHome initial={lottery} />
         <TabLinks label="BPL" current={tab} tabs={tabs.map(([key, label]) => ({ key, label, href: href(key) }))} />
         {tab === 'home' && <div className="grid gap-12">
           <section><SectionHead title={next.length ? t('সামনের ম্যাচ', 'Next matches') : t('সর্বশেষ ফল', 'Latest results')} href={href(next.length ? 'fixtures' : 'results')} more={t('সব দেখুন', 'See all')} /><MatchList matches={(next.length ? next : done).slice(0, 3)} empty={t('সূচি এখনো প্রকাশ হয়নি', 'Fixtures have not been published yet')} /></section>

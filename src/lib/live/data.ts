@@ -3,7 +3,7 @@ import { cache } from 'react'
 import { rows } from '@/lib/bpl/data'
 import { publicDb } from '@/lib/supabase/server'
 import type { Row } from '@/lib/utils'
-import { asBplBall, asBplInnings, bplSummary, cricketView, eventView, matchSummary, playerView, type LiveSummary, type LiveView } from './view'
+import { asBplBall, asBplInnings, bplSummary, cricketView, eventView, matchSummary, playerView, type LiveSummary, type LiveView, type LotteryPublic } from './view'
 
 /** Everything here is read as an anonymous visitor, so nothing private can slip into a public answer. */
 const SLUG = /^(bpl|match)-[0-9a-f]{10}$/
@@ -88,4 +88,17 @@ export const getBplAwards = cache(async (season: string) => {
   const list = rows(await publicDb().from('bpl_awards').select('award, team_id').eq('season_id', season).in('award', ['champion', 'runner_up'])); if (!list.length) return {}
   const teams = rows(await publicDb().from('bpl_teams').select('id, name, name_en').in('id', list.map((a) => a.team_id))); const find = (award: string) => { const x = teams.find((team) => team.id === list.find((a) => a.award === award)?.team_id); return x ? { name_bn: x.name as string, name_en: x.name_en as string } : undefined }
   return { champion: find('champion'), runner: find('runner_up') }
+})
+
+// ---------- the lottery, as visitors see it ----------
+/** Only a running or paused draw is public. When it ends, this returns nothing at all. */
+export const getActiveLottery = cache(async (): Promise<LotteryPublic[]> => {
+  const list = rows(await publicDb().from('public_lottery_active').select('*').limit(5))
+  return list.map((r) => ({ id: r.id, status: r.status, started_at: r.started_at, pool_size: r.pool_size, min_per_category: r.min_per_category, competition: r.competition, teams: r.teams ?? [], picks: r.picks ?? [] }))
+})
+/** The finished result of one draw. Nothing is shown until the Super Admin confirms it. */
+export const getLotteryResult = cache(async (id: string): Promise<LotteryPublic | null> => {
+  const r = rows(await publicDb().from('public_lottery_results').select('*').eq('id', id).limit(1))[0]
+  if (!r) return null
+  return { id: r.id, status: r.status, started_at: r.started_at, pool_size: r.pool_size, min_per_category: r.min_per_category, competition: r.competition, teams: r.teams ?? [], picks: r.picks ?? [] }
 })

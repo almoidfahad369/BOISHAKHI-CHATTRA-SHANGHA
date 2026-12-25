@@ -8,14 +8,27 @@ import * as l from './schemas'
 
 /** Sessions belong to a BPL season or a tournament. Both use the same functions, so both follow the same rules. */
 export function lotteryRoutes(prefix: string, scope: (c: Ctx) => Promise<{ p_season: string | null; p_tournament: string | null }>): Record<string, Handler> {
+  /** Watching is for every bpl.view admin; running the draw is for the Super Admin alone. */
+  const run = (fn: (c: Ctx) => Promise<unknown>): Handler => async (c) => {
+    if (!can(c.access, 'lottery.manage')) throw new ApiError('FORBIDDEN')
+    return fn(c)
+  }
   return {
     [`GET ${prefix}/sessions`]: async (c) => c.rpc('lottery_view', await scope(c)),
-    [`POST ${prefix}/sessions`]: async (c) => ({ id: await c.rpc('lottery_create', { ...(await scope(c)), p_override: (await c.body(l.createLottery)).override ?? null }) }),
-    [`POST ${prefix}/sessions/:id/start`]: (c) => c.rpc('lottery_start', { p_session: c.id }),
-    [`POST ${prefix}/sessions/:id/reveal`]: async (c) => c.rpc('lottery_reveal', { p_session: c.id, p_count: (await c.body(l.reveal)).count }),
-    [`POST ${prefix}/sessions/:id/confirm`]: async (c) => ({ players: await c.rpc('lottery_confirm', { p_session: c.id }) }),
-    [`POST ${prefix}/sessions/:id/reset`]: async (c) => { const v = await c.body(l.resetLottery); return c.rpc('lottery_reset', { p_session: c.id, p_reason: v.reason, p_phrase: v.phrase }) },
-    [`PATCH ${prefix}/assignments/:id`]: async (c) => { const v = await c.body(l.moveDraw); return c.rpc('lottery_move', { p_assignment: c.id, p_team: v.team_id, p_reason: v.reason }) },
+    [`GET ${prefix}/sessions/:id`]: (c) => c.rpc('lottery_view_session', { p_session: c.id }),
+    [`POST ${prefix}/sessions`]: run(async (c) => ({ id: await c.rpc('lottery_create', { ...(await scope(c)), p_override: (await c.body(l.createLottery)).override ?? null }) })),
+    [`POST ${prefix}/sessions/:id/setup`]: run(async (c) => c.rpc('lottery_setup', { p_session: c.id, p_min: (await c.body(l.setupLottery)).min })),
+    [`POST ${prefix}/sessions/:id/start`]: run((c) => c.rpc('lottery_start', { p_session: c.id })),
+    [`POST ${prefix}/sessions/:id/reveal`]: run(async (c) => { const v = await c.body(l.reveal); return c.rpc('lottery_reveal', { p_session: c.id, p_count: v.count, p_key: v.key ?? null }) }),
+    [`POST ${prefix}/sessions/:id/pause`]: run((c) => c.rpc('lottery_pause', { p_session: c.id })),
+    [`POST ${prefix}/sessions/:id/resume`]: run((c) => c.rpc('lottery_resume', { p_session: c.id })),
+    [`POST ${prefix}/sessions/:id/confirm`]: run(async (c) => ({ players: await c.rpc('lottery_confirm', { p_session: c.id }) })),
+    /** The same thing under the name the stage screen uses. */
+    [`POST ${prefix}/sessions/:id/finalize`]: run(async (c) => ({ players: await c.rpc('lottery_confirm', { p_session: c.id }) })),
+    [`POST ${prefix}/sessions/:id/reset`]: run(async (c) => { const v = await c.body(l.resetLottery); return c.rpc('lottery_reset', { p_session: c.id, p_reason: v.reason, p_phrase: v.phrase }) }),
+    [`PATCH ${prefix}/assignments/:id`]: run(async (c) => { const v = await c.body(l.moveDraw); return c.rpc('lottery_move', { p_assignment: c.id, p_team: v.team_id, p_reason: v.reason }) }),
+    [`POST ${prefix}/sessions/:id/assignments`]: run(async (c) => { const v = await c.body(l.addDraw); return c.rpc('lottery_add', { p_session: c.id, p_player: v.player_id, p_team: v.team_id, p_reason: v.reason }) }),
+    [`DELETE ${prefix}/assignments/:id`]: run(async (c) => c.rpc('lottery_remove', { p_assignment: c.id, p_reason: (await c.body(l.removeDraw)).reason })),
   }
 }
 const inTournament = async (c: Ctx) => { const id = c.query.get('tournament') ?? ''; one(await c.client.from('tournaments').select('id').eq('id', id)); return { p_season: null, p_tournament: id } }

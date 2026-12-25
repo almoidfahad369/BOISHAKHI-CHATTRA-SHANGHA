@@ -2,6 +2,7 @@ import Link from 'next/link'
 import { CalendarDays, MapPin } from 'lucide-react'
 import { LiveRefresh } from '@/components/live-refresh'
 import { LiveHome } from '@/components/live/live-home'
+import { LotteryHome } from '@/components/live/lottery-public'
 import { HeroCrest, Rise } from '@/components/site/hero-motion'
 import { NoticeList } from '@/components/site/notice-list'
 import { SectionHead } from '@/components/site/section-head'
@@ -11,16 +12,17 @@ import { Badge, Empty } from '@/components/ui/display'
 import { mediaUrl } from '@/lib/env'
 import { getI18n } from '@/lib/i18n-server'
 import { label } from '@/lib/labels'
-import { getActive } from '@/lib/live/data'
+import { getActive, getActiveLottery } from '@/lib/live/data'
 import { db } from '@/lib/supabase/server'
 
 export default async function Home() {
   const { t, f } = await getI18n()
   const client = await db()
   const now = new Date().toISOString()
-  const [club, stats, live, next, last, tournaments, notices, news, events] = await Promise.all([
+  const [club, stats, live, lottery, next, last, tournaments, notices, news, events] = await Promise.all([
     client.from('club_profile').select('*').maybeSingle(), client.rpc('public_stats'),
     getActive(),
+    getActiveLottery(),
     client.from('match_list').select('*').eq('status', 'scheduled').gte('scheduled_at', now).order('scheduled_at').limit(3),
     client.from('match_list').select('*').eq('status', 'completed').order('completed_at', { ascending: false }).limit(3),
     client.from('tournament_list').select('*').in('status', ['registration', 'auction', 'ongoing']).order('start_date').limit(6),
@@ -90,6 +92,8 @@ export default async function Home() {
       )}
 
       <LiveHome initial={live} />
+
+      <LotteryHome initial={lottery} />
 
       <div className="shell grid gap-12 py-14 lg:grid-cols-[1.35fr_1fr]">
         <section>

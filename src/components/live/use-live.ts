@@ -7,8 +7,9 @@ type Watch = { table: string; filter?: string }
 /**
  * Keeps one public answer fresh: Realtime says when to look, the public API says what is true.
  * While the socket is down the answer is polled every 5 seconds, so a weak connection still follows the match.
+ * A broadcast topic is used for the tables a visitor may not read: the server announces the change, the API answers it.
  */
-export function useFeed<X>(url: string, initial: X, watch: Watch[], idle = 30) {
+export function useFeed<X>(url: string, initial: X, watch: Watch[], idle = 30, broadcast?: string) {
   const [data, setData] = useState(initial); const [linked, setLinked] = useState(false); const [failed, setFailed] = useState(false); const joined = useRef(false); const key = JSON.stringify(watch)
   useEffect(() => {
     let off = false; let timer: ReturnType<typeof setTimeout> | undefined; let late: ReturnType<typeof setTimeout> | undefined; let last = Date.now(); let latest = 0
@@ -22,14 +23,16 @@ export function useFeed<X>(url: string, initial: X, watch: Watch[], idle = 30) {
     }
     // The shared cache may hold an answer for two seconds, so a change is checked once more after that.
     const changed = () => { timer ??= setTimeout(() => { timer = undefined; void load() }, 150); clearTimeout(late); late = setTimeout(load, 3000) }
-    const client = browserDb(); let channel = client.channel(`feed:${url}`)
-    for (const w of JSON.parse(key) as Watch[]) channel = channel.on('postgres_changes', { event: '*', schema: 'public', ...w }, changed)
+    const client = browserDb()
+    const channel = broadcast
+      ? client.channel(broadcast).on('broadcast', { event: 'change' }, changed)
+      : (JSON.parse(key) as Watch[]).reduce((ch, w) => ch.on('postgres_changes', { event: '*', schema: 'public', ...w }, changed), client.channel(`feed:${url}`))
     channel.subscribe((status) => { const on = status === 'SUBSCRIBED'; joined.current = on; if (!off) setLinked(on); if (on) void load() })
     const tick = setInterval(() => { if (document.visibilityState === 'visible' && Date.now() - last >= (joined.current ? idle * 1000 : 5000) - 500) void load() }, 1000)
     const back = () => { if (document.visibilityState === 'visible') void load() }
     document.addEventListener('visibilitychange', back); window.addEventListener('online', back)
     return () => { off = true; clearTimeout(timer); clearTimeout(late); clearInterval(tick); document.removeEventListener('visibilitychange', back); window.removeEventListener('online', back); void client.removeChannel(channel) }
-  }, [url, key, idle])
+  }, [url, key, idle, broadcast])
   return { data, linked, failed }
 }
 
