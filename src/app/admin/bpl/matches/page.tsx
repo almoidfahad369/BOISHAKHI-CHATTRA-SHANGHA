@@ -29,7 +29,7 @@ export default async function Matches({ searchParams }: { searchParams: Promise<
       <Panel flush>{list.length ? <ul className="divide-y">{list.map((m) => { const done = isDone(m); const live = m.status === 'live'; const open = editable && !m.is_locked; return (
         <MatchLine key={m.id} match={m} t={t} f={f}>
           {(done || live || (editable && m.team_a_id && m.team_b_id)) && <Button asChild size="sm" variant={done ? 'outline' : live ? 'danger' : 'primary'}><Link href={`/admin/bpl/scoring/${m.id}`}>{!done && <Radio aria-hidden />}{done ? t('স্কোরকার্ড', 'Scorecard') : live ? t('লাইভ স্কোরিং', 'Live scoring') : t('ম্যাচ শুরু', 'Start match')}</Link></Button>}
-          {open && <MatchForm match={m} tournaments={tournaments} teams={options} umpires={umpires} />}{open && !done && <AssignScorer match={m} scorers={people(m)} />}{editable && <LockButton match={m} />}{open && m.status === 'scheduled' && <DeleteMatch match={m} />}
+          {open && <MatchForm match={m} tournaments={tournaments} teams={options} umpires={umpires} />}{open && !done && <AssignScorer match={m} scorers={people(m)} />}{editable && <LockButton match={m} />}{editable && <DeleteMatch match={m} />}
         </MatchLine>) })}</ul> : <Empty title={t('কোনো ম্যাচ নেই', 'No matches here')} action={!all.length && <Button asChild variant="outline"><Link href="/admin/bpl/tournaments">{t('টুর্নামেন্ট থেকে সূচি তৈরি করুন', 'Generate fixtures from a tournament')}</Link></Button>} />}</Panel>
     </>
   )

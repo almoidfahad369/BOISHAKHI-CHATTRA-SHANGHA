@@ -12,6 +12,7 @@ import { nameOf } from '@/lib/bpl/text'
 import { TONE, label } from '@/lib/labels'
 import type { Row } from '@/lib/utils'
 import { bplApi } from './client'
+import { DeleteRecord } from './delete'
 import { Choose, FormDialog, ReasonButton } from './forms'
 
 export function ApplicationList({ rows, teams, editable }: { rows: Row[]; teams: Choice[]; editable: boolean }) {
@@ -42,7 +43,9 @@ export function ApplicationList({ rows, teams, editable }: { rows: Row[]; teams:
             </dl>
           </Dialog>
           {editable && <><FormDialog title={t('আবেদন সম্পাদনা', 'Edit application')} trigger={<Button size="sm" variant="outline" aria-label={t(`${f.pick(a)}: সম্পাদনা`, `Edit ${f.pick(a)}`)}><Pencil aria-hidden /></Button>} submit={t('সংরক্ষণ করুন', 'Save')} success={t('আবেদন হালনাগাদ হয়েছে', 'Application updated')} send={(v) => bplApi('PATCH', `applications/${a.id}`, v)}><PlayingFields value={a} teams={teams} /></FormDialog>
-            {a.status !== 'approved' && <ConfirmButton {...approve([a.id], f.pick(a))} variant="primary"><Tick aria-hidden />{t('অনুমোদন', 'Approve')}</ConfirmButton>}{a.status === 'pending' && <ReasonButton {...reject([a.id], f.pick(a))}><X aria-hidden />{t('প্রত্যাখ্যান', 'Reject')}</ReasonButton>}</>}
+            {a.status !== 'approved' && <ConfirmButton {...approve([a.id], f.pick(a))} variant="primary"><Tick aria-hidden />{t('অনুমোদন', 'Approve')}</ConfirmButton>}{a.status === 'pending' && <ReasonButton {...reject([a.id], f.pick(a))}><X aria-hidden />{t('প্রত্যাখ্যান', 'Reject')}</ReasonButton>}
+            <DeleteRecord path="applications" id={a.id as string} name={f.pick(a)} title={t(`${f.pick(a)}: আবেদন মুছবেন?`, `Delete the application of ${f.pick(a)}?`)} body={t('আবেদনটি ডাটাবেস থেকে পুরোপুরি মুছে যাবে। অনুমোদিত হয়ে থাকলে তাঁর খেলোয়াড়ের রেকর্ডও মুছে যাবে। কারণটি অডিট লগে থাকবে।', 'The application is removed from the database for good. If it was approved, the player record goes with it. The reason stays in the audit log.')} />
+          </>}
         </li>))}</ul>
     </>
   )

@@ -54,6 +54,7 @@ const MESSAGES: Record<string, [string, string]> = {
   MATCH_IS_LIVE: ['লাইভ ম্যাচ চলছে, শেষ হলে আবার চেষ্টা করুন।', 'A match is live. Try again when it is over.'],
   MATCH_STARTED: ['ম্যাচ শুরু হয়ে গেছে, তাই দল, সময় বা ভেন্যু বদলানো যাবে না।', 'The match has started, so its teams, time and venue are fixed.'],
   HAS_HISTORY: ['খেলা হয়ে যাওয়া বা লক করা ম্যাচ আছে, তাই মুছে ফেলা যাবে না।', 'It has played or locked matches, so it cannot be deleted.'],
+  TEAM_HAS_MATCHES: ['এই দলের ম্যাচ বা পুরস্কারের রেকর্ড আছে, তাই দলটি মুছে ফেলা যাবে না।', 'This team has matches or awards on record, so it cannot be deleted.'],
   FIXTURES_EXIST: ['এই টুর্নামেন্টের সূচি আগেই তৈরি হয়েছে।', 'Fixtures already exist for this tournament.'],
   FIXTURE_TEAMS: ['এই ফরম্যাটের জন্য দলের সংখ্যা যথেষ্ট নয়।', 'There are not enough teams for this format.'],
   VENUE_CONFLICT: ['একই সময়ে ওই ভেন্যুতে আরেকটি ম্যাচ আছে', 'Another match uses that venue at the same time'],

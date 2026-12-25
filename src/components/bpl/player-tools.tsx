@@ -1,8 +1,7 @@
 'use client'
 import { useState } from 'react'
-import { Pencil, Plus, Trash2, UserMinus } from 'lucide-react'
+import { Pencil, Plus, UserMinus } from 'lucide-react'
 import { ImageInput } from '@/components/admin/image-input'
-import { ConfirmButton } from '@/components/confirm-button'
 import { useI18n } from '@/components/i18n-provider'
 import { Button } from '@/components/ui/button'
 import { Dialog } from '@/components/ui/dialog'
@@ -13,7 +12,8 @@ import { nameOf } from '@/lib/bpl/text'
 import { label } from '@/lib/labels'
 import type { Row } from '@/lib/utils'
 import { bplApi } from './client'
-import { Check, Choose, FormDialog, ReasonButton, Search, Text } from './forms'
+import { DeleteRecord } from './delete'
+import { Check, Choose, FormDialog, Search, Text } from './forms'
 
 /** Puts an approved member straight into the season, without waiting for an application. */
 export function AddPlayer({ season, members, teams }: { season: string; members: Choice[]; teams: Choice[] }) {
@@ -26,7 +26,7 @@ export function AddPlayer({ season, members, teams }: { season: string; members:
 }
 export function RemovePlayer({ player: p }: { player: Row }) {
   const { t, f } = useI18n()
-  return <ReasonButton variant="ghost" title={t(`${f.pick(p)}: সিজন থেকে সরান`, `Remove ${f.pick(p)} from the season`)} body={t('ম্যাচ খেলে থাকলে রেকর্ড থাকবে এবং তিনি "প্রত্যাহার" হিসেবে থাকবেন। না খেলে থাকলে তিনি আবার আবেদন করতে পারবেন।', 'A player with match records is kept as withdrawn. Otherwise the member can apply again.')} confirm={t('সরান', 'Remove')} success={t('খেলোয়াড় সরানো হয়েছে', 'Player removed')} send={(reason) => bplApi('DELETE', `players/${p.id}`, { reason })} aria-label={t(`${f.pick(p)}: সরান`, `Remove ${f.pick(p)}`)}><Trash2 aria-hidden /></ReasonButton>
+  return <DeleteRecord path="players" id={p.id as string} name={f.pick(p)} title={t(`${f.pick(p)} মুছবেন?`, `Delete ${f.pick(p)}?`)} body={t('খেলোয়াড়ের রেকর্ড ডাটাবেস থেকে পুরোপুরি মুছে যাবে, "প্রত্যাহার" হিসেবে থাকবে না। তাঁর আবেদনও মুছে যাবে, তাই তিনি আবার আবেদন করতে পারবেন। কারণটি অডিট লগে থাকবে।', 'The player leaves the database for good instead of staying as withdrawn. His application goes too, so he can apply again. The reason stays in the audit log.')} />
 }
 
 export function PlayerForm({ player: p, teams }: { player: Row; teams: Choice[] }) {
@@ -73,5 +73,5 @@ export function SquadDialog({ team: x, squad, pool, max }: { team: Row; squad: R
 }
 export function DeleteTeam({ team: x }: { team: Row }) {
   const { t, f } = useI18n(); const name = nameOf(x, f)
-  return <ConfirmButton title={t('দলটি মুছবেন?', 'Delete this team?')} body={t(`${name}: ম্যাচ থাকলে দলের রেকর্ড থেকে যাবে, শুধু তালিকা থেকে সরবে। ম্যাচ না থাকলে পুরো মুছে যাবে এবং খেলোয়াড়েরা দলহীন হবেন।`, `${name}: a team with matches is only hidden and its record is kept. Without matches it is deleted and its players are released.`)} confirm={t('মুছুন', 'Delete')} success={t('দল সরানো হয়েছে', 'Team removed')} action={() => bplApi('DELETE', `teams/${x.id}`)}><Trash2 aria-hidden />{t('মুছুন', 'Delete')}</ConfirmButton>
+  return <DeleteRecord path="teams" id={x.id as string} name={name} title={t(`${name} মুছবেন?`, `Delete ${name}?`)} body={t(`${name}: দলের রেকর্ড ডাটাবেস থেকে পুরোপুরি মুছে যাবে। খেলোয়াড়েরা দলহীন হবেন। ম্যাচ বা পুরস্কারের রেকর্ড থাকলে দলটি মুছবে না।`, `${name}: the team leaves the database for good and its players are released. A team with matches or awards on record is kept.`)} />
 }

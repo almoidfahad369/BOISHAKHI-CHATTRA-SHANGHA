@@ -24,11 +24,11 @@ export function FormDialog({ title, description, trigger, submit, success, send,
 }
 
 /** Asks for the reason that is written to the audit trail before a correction or a destructive step. */
-export function ReasonButton({ title, body, label, confirm, success, send, quick = [], children, stadium, danger = true, ...button }: Omit<ComponentProps<typeof Button>, 'title'> & { title: string; body?: string; label?: string; confirm: string; success: string; send: (reason: string) => Promise<ActionResult<unknown>>; quick?: string[]; danger?: boolean; stadium?: boolean }) {
+export function ReasonButton({ title, body, label, confirm, success, send, quick = [], children, stadium, danger = true, onDone, ...button }: Omit<ComponentProps<typeof Button>, 'title'> & { title: string; body?: string; label?: string; confirm: string; success: string; send: (reason: string) => Promise<ActionResult<unknown>>; quick?: string[]; danger?: boolean; stadium?: boolean; onDone?: () => void }) {
   const { t } = useI18n(); const { run, pending } = useAction(); const [open, setOpen] = useState(false); const [reason, setReason] = useState('')
   return (
     <Dialog open={open} onOpenChange={(o) => { setOpen(o); if (!o) setReason('') }} title={title} description={body} stadium={stadium} trigger={<Button variant="outline" size="sm" {...button}>{children}</Button>}>
-      <form className="grid gap-4" onSubmit={(e) => { e.preventDefault(); e.stopPropagation(); run(() => send(reason), { success, onSuccess: () => { setOpen(false); setReason('') } }) }}>
+      <form className="grid gap-4" onSubmit={(e) => { e.preventDefault(); e.stopPropagation(); run(() => send(reason), { success, onSuccess: () => { setOpen(false); setReason(''); onDone?.() } }) }}>
         {!!quick.length && <div className="flex flex-wrap gap-2">{quick.map((q) => <Button key={q} size="sm" variant="outline" onClick={() => setReason(q)}>{q}</Button>)}</div>}
         <Field label={label ?? t('কারণ', 'Reason')} required hint={t('কমপক্ষে ৫ অক্ষর। অডিটে থাকবে।', 'At least 5 characters. Kept in the audit trail.')}>{(p) => <Textarea {...p} rows={3} required minLength={5} maxLength={300} value={reason} onChange={(e) => setReason(e.target.value)} />}</Field>
         <div className="flex justify-end gap-2"><Button variant="outline" onClick={() => setOpen(false)}>{t('ফিরে যান', 'Go back')}</Button><Button type="submit" variant={danger ? 'danger' : 'primary'} loading={pending} disabled={reason.trim().length < 5}>{confirm}</Button></div>

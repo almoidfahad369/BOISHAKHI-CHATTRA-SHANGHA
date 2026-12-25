@@ -11,6 +11,8 @@ const day = z.string().regex(/^\d{4}-\d\d-\d\d$/); const clock = z.string().rege
 const when = z.string().regex(/^\d{4}-\d\d-\d\dT\d\d:\d\d/).transform((v) => (/(Z|[+-]\d\d:?\d\d)$/.test(v) ? v : `${v.slice(0, 16)}:00+06:00`))
 const optionalWhen = z.union([when, z.literal('').transform(() => null), z.null()]).optional()
 export const reason = text(300, 5)
+/** Every removal carries a reason, so the audit can say why the record went. */
+export const reasonBody = z.object({ reason })
 
 const seasonSettings = z.object({ registration_open: z.boolean().default(true), registration_deadline: z.union([day, z.literal('').transform(() => null), z.null()]).default(null), squad_max: int(2, 40).default(15), team_budget: money.default(100000) })
 export const season = z.object({ name: text(120, 2), name_en: text(120).default(''), year: int(2000, 2100), settings_json: seasonSettings, rules_bn: text(20000).optional(), rules_en: text(20000).optional(), banner_url: z.union([z.string().regex(/^public-media\//), z.literal('').transform(() => null), z.null()]).optional() })

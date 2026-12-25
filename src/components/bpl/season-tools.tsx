@@ -6,8 +6,10 @@ import { ConfirmButton } from '@/components/confirm-button'
 import { useI18n } from '@/components/i18n-provider'
 import { Button } from '@/components/ui/button'
 import { Field, Textarea } from '@/components/ui/form'
+import { nameOf } from '@/lib/bpl/text'
 import type { Row } from '@/lib/utils'
 import { bplApi } from './client'
+import { DeleteRecord } from './delete'
 import { Check, FormDialog, Text } from './forms'
 
 export function SeasonForm({ season: s, year }: { season?: Row; year: number }) {
@@ -27,12 +29,19 @@ export function SeasonForm({ season: s, year }: { season?: Row; year: number }) 
 }
 export function SeasonActions({ season: s, year }: { season: Row; year: number }) {
   const { t } = useI18n()
-  if (s.archived_at) return <ConfirmButton title={t('সিজন ফেরত আনবেন?', 'Restore this season?')} body={t('সিজনটি আবার সম্পাদনা করা যাবে।', 'The season becomes editable again.')} confirm={t('ফেরত আনুন', 'Restore')} danger={false} success={t('সিজন ফেরত এসেছে', 'Season restored')} action={() => bplApi('POST', `seasons/${s.id}/restore`)}><ArchiveRestore aria-hidden />{t('ফেরত আনুন', 'Restore')}</ConfirmButton>
+  if (s.archived_at) return <><ConfirmButton title={t('সিজন ফেরত আনবেন?', 'Restore this season?')} body={t('সিজনটি আবার সম্পাদনা করা যাবে।', 'The season becomes editable again.')} confirm={t('ফেরত আনুন', 'Restore')} danger={false} success={t('সিজন ফেরত এসেছে', 'Season restored')} action={() => bplApi('POST', `seasons/${s.id}/restore`)}><ArchiveRestore aria-hidden />{t('ফেরত আনুন', 'Restore')}</ConfirmButton><DeleteSeason season={s} /></>
   return (
     <>
       {!s.is_active && <ConfirmButton title={t('এই সিজন সক্রিয় করবেন?', 'Make this the active season?')} body={t('আগের সক্রিয় সিজন বন্ধ হবে। সদস্যরা নতুন সিজনে আবেদন করবেন।', 'The previous active season is switched off and members apply to this one.')} confirm={t('সক্রিয় করুন', 'Set active')} danger={false} success={t('সিজন সক্রিয় হয়েছে', 'Season is active')} action={() => bplApi('POST', `seasons/${s.id}/activate`)}><CirclePlay aria-hidden />{t('সক্রিয় করুন', 'Set active')}</ConfirmButton>}
       <SeasonForm season={s} year={year} />
       <ConfirmButton title={t('সিজন আর্কাইভ করবেন?', 'Archive this season?')} body={t('সব তথ্য থাকবে, কিন্তু ফেরত না আনা পর্যন্ত কিছু বদলানো যাবে না।', 'Everything is kept, but nothing can be changed until it is restored.')} confirm={t('আর্কাইভ করুন', 'Archive')} success={t('সিজন আর্কাইভ হয়েছে', 'Season archived')} action={() => bplApi('POST', `seasons/${s.id}/archive`)}><Archive aria-hidden />{t('আর্কাইভ', 'Archive')}</ConfirmButton>
+      <DeleteSeason season={s} />
     </>
   )
+}
+
+/** Removes the season and everything in it: the players, the applications, the teams, the tournaments and the matches. */
+export function DeleteSeason({ season: s }: { season: Row }) {
+  const { t, f } = useI18n(); const name = nameOf(s, f)
+  return <DeleteRecord path="seasons" id={s.id as string} name={name} title={t(`${name} মুছবেন?`, `Delete ${name}?`)} body={t(`${name} সিজনের সব খেলোয়াড়, আবেদন, দল, টুর্নামেন্ট ও ম্যাচ ডাটাবেস থেকে পুরোপুরি মুছে যাবে। কারণটি অডিট লগে থাকবে।`, `${name}, with every player, application, team, tournament and match in it, is removed from the database for good. The reason stays in the audit log.`)} quick={[t('ভুল করে সিজন তৈরি হয়েছিল', 'The season was made by mistake'), t('পরীক্ষামূলক সিজন ছিল', 'It was a test season')]} />
 }

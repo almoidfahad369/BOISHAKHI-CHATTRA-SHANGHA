@@ -1,5 +1,5 @@
 'use client'
-import { Pencil, UserPlus, UserRoundPlus, UserX } from 'lucide-react'
+import { Pencil, Trash2, UserPlus, UserRoundPlus } from 'lucide-react'
 import { ConfirmButton } from '@/components/confirm-button'
 import { useI18n } from '@/components/i18n-provider'
 import { Button } from '@/components/ui/button'
@@ -7,6 +7,7 @@ import type { Choice } from '@/lib/admin-data'
 import { nameOf } from '@/lib/bpl/text'
 import type { Row } from '@/lib/utils'
 import { bplApi } from './client'
+import { DeleteRecord } from './delete'
 import { Check, Choose, FormDialog, ReasonButton, Search, Text } from './forms'
 
 export function PointsTools({ row }: { row: Row }) {
@@ -16,7 +17,7 @@ export function PointsTools({ row }: { row: Row }) {
       <FormDialog title={t('পয়েন্ট নিজে বদলান', 'Change points by hand')} description={t(`${name}: হাতে বদল বাতিল না করা পর্যন্ত এই সারি আর নিজে থেকে বদলাবে না।`, `${name}: this row stops updating by itself until the manual change is removed.`)} submit={t('সংরক্ষণ করুন', 'Save')} success={t('পয়েন্ট বদলানো হয়েছে', 'Points changed')} danger send={(v) => bplApi('PATCH', `points-table/${row.id}`, v)} trigger={<Button size="sm" variant="outline" aria-label={t(`${name}: পয়েন্ট বদলান`, `Change points of ${name}`)}><Pencil aria-hidden /></Button>}>
         {number('played', t('ম্যাচ', 'Played'))}{number('won', t('জয়', 'Won'))}{number('lost', t('হার', 'Lost'))}{number('tie', t('টাই/ফলহীন', 'Tied/no result'))}{number('points', t('পয়েন্ট', 'Points'), -50, 1000)}{number('nrr', t('নেট রান রেট', 'Net run rate'), -99, 99, '0.001')}<Text name="reason" label={t('কারণ', 'Reason')} required minLength={5} maxLength={300} className="sm:col-span-2" hint={t('কমপক্ষে ৫ অক্ষর। অডিটে থাকবে।', 'At least 5 characters. Kept in the audit trail.')} />
       </FormDialog>
-      {row.is_manual_override && <ReasonButton danger={false} title={t('হাতে বদল বাতিল করবেন?', 'Remove the manual change?')} body={t(`${name}: ম্যাচের ফল থেকে আবার হিসাব হবে।`, `${name}: the row is worked out from the results again.`)} confirm={t('বাতিল করুন', 'Remove')} quick={[t('ভুল করে বদলানো হয়েছিল', 'It was changed by mistake')]} success={t('আবার হিসাব হয়েছে', 'Recalculated')} send={(reason) => bplApi('DELETE', `points-table/${row.id}`, { reason })}>{t('হাতে বদল বাতিল', 'Remove change')}</ReasonButton>}
+      {row.is_manual_override && <ReasonButton danger={false} title={t('হাতে বদল বাতিল করবেন?', 'Remove the manual change?')} body={t(`${name}: ম্যাচের ফল থেকে আবার হিসাব হবে।`, `${name}: the row is worked out from the results again.`)} confirm={t('বাতিল করুন', 'Remove')} quick={[t('ভুল করে বদলানো হয়েছিল', 'It was changed by mistake')]} success={t('আবার হিসাব হয়েছে', 'Recalculated')} send={(reason) => bplApi('DELETE', `points-table/${row.id}`, { reason })}><Trash2 aria-hidden />{t('হাতে বদল বাতিল', 'Remove change')}</ReasonButton>}
     </span>
   )
 }
@@ -51,7 +52,7 @@ export function ScorerActions({ id, name, matches }: { id: string; name: string;
   return (
     <div className="flex flex-wrap gap-2">
       <FormDialog title={t(`${name}: ম্যাচের দায়িত্ব`, `${name}: assign a match`)} submit={t('সংরক্ষণ করুন', 'Save')} success={t('দায়িত্ব হালনাগাদ হয়েছে', 'Assignment updated')} disabled={!matches.length} send={(v) => bplApi('POST', `matches/${v.match}/scorer`, { user_id: id, level: v.level })} trigger={<Button size="sm">{t('ম্যাচ দিন', 'Assign match')}</Button>}>{matches.length ? <><Choose name="match" label={t('ম্যাচ', 'Match')} options={matches} required className="sm:col-span-2" /><Choose name="level" label={t('অনুমতি', 'Permission')} options={[{ value: 'primary', label: t('প্রধান স্কোরার', 'Primary scorer') }, { value: 'read_only', label: t('শুধু দেখা', 'View only') }, { value: 'none', label: t('দায়িত্ব থেকে সরান', 'Remove from match') }]} value="primary" className="sm:col-span-2" /></> : <p className="sm:col-span-2">{t('এই সিজনে শেষ না হওয়া কোনো ম্যাচ নেই।', 'There are no unfinished matches this season.')}</p>}</FormDialog>
-      <ReasonButton title={t('স্কোরারের অনুমতি বাতিল?', 'Revoke this scorer?')} body={t(`${name} সঙ্গে সঙ্গে সব ম্যাচের স্কোরিং থেকে বাদ যাবেন।`, `${name} loses access to scoring at once.`)} confirm={t('বাতিল করুন', 'Revoke')} quick={[t('দায়িত্ব শেষ হয়েছে', 'The duty is over')]} success={t('অনুমতি বাতিল হয়েছে', 'Access revoked')} send={(reason) => bplApi('DELETE', `scorers/${id}`, { reason })}><UserX aria-hidden />{t('বাতিল', 'Revoke')}</ReasonButton>
+      <DeleteRecord path="scorers" id={id} name={name} title={t(`${name} স্কোরারের রেকর্ড মুছবেন?`, `Delete the scorer record of ${name}?`)} body={t(`${name} স্কোরারের তালিকা থেকে মুছে যাবেন এবং সঙ্গে সঙ্গে সব ম্যাচের স্কোরিং থেকে বাদ যাবেন। কারণটি অডিট লগে থাকবে।`, `${name} leaves the scorer register and loses access to scoring at once. The reason stays in the audit log.`)} quick={[t('দায়িত্ব শেষ হয়েছে', 'The duty is over')]} label={t(`${name} মুছুন`, `Delete ${name}`)} />
     </div>
   )
 }

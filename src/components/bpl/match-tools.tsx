@@ -1,7 +1,6 @@
 'use client'
 import { useState } from 'react'
-import { CalendarPlus, Lock, LockOpen, Pencil, Plus, Trash2, Trophy, UserCheck } from 'lucide-react'
-import { ConfirmButton } from '@/components/confirm-button'
+import { CalendarPlus, Lock, LockOpen, Pencil, Plus, Trophy, UserCheck } from 'lucide-react'
 import { useI18n } from '@/components/i18n-provider'
 import { Button } from '@/components/ui/button'
 import { Field, Input, Textarea } from '@/components/ui/form'
@@ -11,6 +10,7 @@ import { toLocalInput } from '@/lib/i18n'
 import { OPTIONS, type Option } from '@/lib/labels'
 import type { Row } from '@/lib/utils'
 import { bplApi } from './client'
+import { DeleteRecord } from './delete'
 import { Choose, FormDialog, ReasonButton, Search, Text } from './forms'
 
 export function TournamentForm({ tournament: x, season, overs, fixed }: { tournament?: Row; season: string; overs: number; fixed?: boolean }) {
@@ -45,7 +45,7 @@ export function FixtureForm({ tournament: x, teams, existing, today }: { tournam
 }
 export function DeleteTournament({ tournament: x }: { tournament: Row }) {
   const { t, f } = useI18n(); const name = nameOf(x, f)
-  return <ConfirmButton title={t('টুর্নামেন্ট মুছবেন?', 'Delete this tournament?')} body={t(`${name} ও এর না-খেলা ম্যাচগুলো মুছে যাবে।`, `${name} and its unplayed matches are deleted.`)} confirm={t('মুছুন', 'Delete')} success={t('টুর্নামেন্ট মুছে ফেলা হয়েছে', 'Tournament deleted')} action={() => bplApi('DELETE', `tournaments/${x.id}`)}><Trash2 aria-hidden />{t('মুছুন', 'Delete')}</ConfirmButton>
+  return <DeleteRecord path="tournaments" id={x.id as string} name={name} title={t(`${name} মুছবেন?`, `Delete ${name}?`)} body={t(`${name} ও এর সব ম্যাচ, ইনিংস ও স্কোরকার্ড ডাটাবেস থেকে মুছে যাবে। কারণটি অডিট লগে থাকবে।`, `${name}, its matches, innings and scorecards are removed from the database for good. The reason stays in the audit log.`)} />
 }
 
 export function MatchForm({ match: m, tournaments, teams, umpires }: { match?: Row; tournaments: Row[]; teams: Choice[]; umpires: Choice[] }) {
@@ -79,7 +79,7 @@ export function LockButton({ match: m }: { match: Row }) {
 }
 export function DeleteMatch({ match: m }: { match: Row }) {
   const { t, f } = useI18n()
-  return <ConfirmButton title={t('ম্যাচ মুছবেন?', 'Delete this match?')} body={versus(m, f, t)} confirm={t('মুছুন', 'Delete')} success={t('ম্যাচ মুছে ফেলা হয়েছে', 'Match deleted')} action={() => bplApi('DELETE', `matches/${m.id}`)} aria-label={t(`ম্যাচ ${f.num(m.match_no)} মুছুন`, `Delete match ${m.match_no}`)}><Trash2 aria-hidden /></ConfirmButton>
+  return <DeleteRecord path="matches" id={m.id as string} name={t(`ম্যাচ ${f.num(m.match_no)}`, `Match ${m.match_no}`)} title={t(`ম্যাচ ${f.num(m.match_no)} মুছবেন?`, `Delete match ${m.match_no}?`)} body={t(`${versus(m, f, t)}: ম্যাচ, ইনিংস ও সব বল ডাটাবেস থেকে মুছে যাবে। কারণটি অডিট লগে থাকবে।`, `${versus(m, f, t)}: the match, its innings and every ball are removed from the database for good. The reason stays in the audit log.`)} label={t(`ম্যাচ ${f.num(m.match_no)} মুছুন`, `Delete match ${m.match_no}`)} />
 }
 
 export function ResultForm({ match: m, players }: { match: Row; players: Row[] }) {

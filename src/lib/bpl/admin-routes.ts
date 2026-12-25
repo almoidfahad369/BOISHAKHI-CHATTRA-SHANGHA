@@ -11,6 +11,8 @@ import * as l from '@/lib/live/schemas'
 const review = (approve: boolean): Handler => async (c) => c.rpc('bpl_review_applications', { p_ids: [c.id], p_approve: approve, p_reason: approve ? null : (await c.body(s.lock.pick({ reason: true }))).reason })
 export const board = (q: URLSearchParams): Board => { const v = q.get('board') ?? 'runs'; if (!Object.hasOwn(BOARDS, v)) throw new ApiError('INVALID_INPUT'); return v as Board }
 const update = async (c: Ctx, table: string, values: object) => one(await c.client.from(table).update(values).eq('id', c.id).select('*'))
+/** One door for every removal: the record leaves the database for good and the reason goes to the audit. */
+const drop = (table: string): Handler => async (c) => c.rpc('bpl_delete', { p_table: table, p_id: c.id, p_reason: (await c.body(s.reasonBody)).reason })
 
 const routes: Record<string, Handler> = {
   'GET overview': async (c) => c.rpc('bpl_overview', { p_season: (await c.season()).id }),
@@ -18,6 +20,7 @@ const routes: Record<string, Handler> = {
   'GET seasons': () => getSeasons(),
   'POST seasons': async (c) => one(await c.client.from('bpl_seasons').insert(await c.body(s.season)).select('*')),
   'PATCH seasons/:id': async (c) => update(c, 'bpl_seasons', await c.body(s.season)),
+  'DELETE seasons/:id': drop('season'),
   'POST seasons/:id/activate': (c) => c.rpc('bpl_activate_season', { p_season: c.id }),
   'POST seasons/:id/archive': (c) => c.rpc('bpl_archive_season', { p_season: c.id, p_archive: true }),
   'POST seasons/:id/restore': (c) => c.rpc('bpl_archive_season', { p_season: c.id, p_archive: false }),
@@ -25,6 +28,7 @@ const routes: Record<string, Handler> = {
 
   'GET applications': async (c) => getApplications((await c.season()).id, { status: text(c.query, 'status'), role: text(c.query, 'role'), area: text(c.query, 'area'), q: text(c.query, 'q'), page: page(c.query) }),
   'PATCH applications/:id': async (c) => update(c, 'bpl_applications', await c.body(s.application)),
+  'DELETE applications/:id': drop('application'),
   'POST applications/:id/approve': review(true),
   'POST applications/:id/reject': review(false),
   'POST applications/bulk/approve': async (c) => c.rpc('bpl_review_applications', { p_ids: (await c.body(s.ids)).ids, p_approve: true }),
@@ -33,11 +37,11 @@ const routes: Record<string, Handler> = {
   'GET teams': async (c) => getTeams((await c.season()).id),
   'POST teams': async (c) => { const values = await c.body(s.team.omit({ captain_player_id: true })); return one(await c.client.from('bpl_teams').insert({ ...values, season_id: (await c.season()).id }).select('*')) },
   'PATCH teams/:id': async (c) => update(c, 'bpl_teams', await c.body(s.team)),
-  'DELETE teams/:id': (c) => c.rpc('bpl_remove_team', { p_team: c.id }),
+  'DELETE teams/:id': drop('team'),
 
   'GET players': async (c) => getPlayers((await c.season()).id),
   'POST players': async (c) => { const v = await c.body(s.newPlayer); return { id: await c.rpc('bpl_add_player', { p_season: (await c.season()).id, p_member: v.member_id, p_role: v.playing_role, p_team: v.team_id ?? null }) } },
-  'DELETE players/:id': async (c) => ({ result: await c.rpc('bpl_remove_player', { p_player: c.id, p_reason: (await c.body(s.lock.pick({ reason: true }))).reason }) }),
+  'DELETE players/:id': drop('player'),
   'PATCH players/:id': async (c) => update(c, 'bpl_players', await c.body(s.player)),
 
   'GET tournaments': async (c) => getTournaments((await c.season()).id),
@@ -47,7 +51,7 @@ const routes: Record<string, Handler> = {
     if (now.format !== v.format && rows(await c.client.from('bpl_matches').select('id').eq('tournament_id', c.id).limit(1)).length) throw new ApiError('FIXTURES_EXIST')
     return update(c, 'bpl_tournaments', { ...v, settings_json: { ...now.settings_json, slot_minutes } })
   },
-  'DELETE tournaments/:id': async (c) => { one(await c.client.from('bpl_tournaments').delete().eq('id', c.id).select('id')) },
+  'DELETE tournaments/:id': drop('tournament'),
   'POST tournaments/:id/generate-fixtures': async (c) => {
     const v = await c.body(s.fixtures); const tour = one(await c.client.from('bpl_tournaments').select('*').eq('id', c.id))
     const teams = await getTeams(tour.season_id); if (v.team_ids.some((x) => !teams.some((y) => y.id === x))) throw new ApiError('TEAM_MISMATCH')
@@ -64,7 +68,7 @@ const routes: Record<string, Handler> = {
   },
   'GET matches/:id': async (c) => (await getMatch(c.id)) ?? Promise.reject(new ApiError('NOT_FOUND')),
   'PATCH matches/:id': async (c) => update(c, 'bpl_matches', await c.body(s.matchEdit)),
-  'DELETE matches/:id': async (c) => { one(await c.client.from('bpl_matches').delete().eq('id', c.id).select('id')) },
+  'DELETE matches/:id': drop('match'),
   'POST matches/:id/lock': async (c) => { const v = await c.body(s.lock); return c.rpc('bpl_lock_match', { p_match: c.id, p_locked: v.locked, p_reason: v.reason }) },
   'POST matches/:id/result': async (c) => c.rpc('bpl_declare_result', { p_match: c.id, p: await c.body(s.result) }),
   'POST matches/:id/scorer': async (c) => { const v = await c.body(s.assign); return c.rpc('bpl_assign_scorer', { p_match: c.id, p_user: v.user_id, p_level: v.level }) },
@@ -87,7 +91,7 @@ const routes: Record<string, Handler> = {
     }
     await c.rpc('bpl_enrol_scorer', { p_user: user }); return { user_id: user }
   },
-  'DELETE scorers/:id': async (c) => c.rpc('bpl_revoke_scorer', { p_user: c.id, p_reason: (await c.body(s.lock.pick({ reason: true }))).reason }),
+  'DELETE scorers/:id': drop('scorer'),
 
   'GET settings': async (c) => getSettings((await c.season()).id),
   'PATCH settings': async (c) => one(await c.client.from('bpl_settings').update(await c.body(s.settings)).eq('season_id', (await c.season()).id).select('*')),
@@ -97,5 +101,6 @@ const routes: Record<string, Handler> = {
   // The categories of a season: every player gets one, and every team gets one from each.
   'POST lottery/categories': async (c) => { const v = await c.body(l.saveCategories); return { count: await c.rpc('bpl_category_save', { p_season: (await c.season()).id, p_items: v.items }) } },
   'POST lottery/categories/assign': async (c) => { const v = await c.body(l.assignCategories); return { count: await c.rpc('bpl_category_assign', { p_season: (await c.season()).id, p_player_ids: v.player_ids, p_category_id: v.category_id ?? null }) } },
+  'DELETE lottery/categories/:id': drop('category'),
 }
 export const adminApi = createApi('/api/admin/bpl', routes)

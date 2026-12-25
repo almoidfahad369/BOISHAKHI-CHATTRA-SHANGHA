@@ -29,6 +29,8 @@ export function lotteryRoutes(prefix: string, scope: (c: Ctx) => Promise<{ p_sea
     [`PATCH ${prefix}/assignments/:id`]: run(async (c) => { const v = await c.body(l.moveDraw); return c.rpc('lottery_move', { p_assignment: c.id, p_team: v.team_id, p_reason: v.reason }) }),
     [`POST ${prefix}/sessions/:id/assignments`]: run(async (c) => { const v = await c.body(l.addDraw); return c.rpc('lottery_add', { p_session: c.id, p_player: v.player_id, p_team: v.team_id, p_reason: v.reason }) }),
     [`DELETE ${prefix}/assignments/:id`]: run(async (c) => c.rpc('lottery_remove', { p_assignment: c.id, p_reason: (await c.body(l.removeDraw)).reason })),
+    /** Removes the record of the session for good. The history of the session stays in the audit. */
+    [`DELETE ${prefix}/sessions/:id`]: run(async (c) => c.rpc('bpl_delete', { p_table: 'session', p_id: c.id, p_reason: (await c.body(l.removeDraw)).reason })),
   }
 }
 const inTournament = async (c: Ctx) => { const id = c.query.get('tournament') ?? ''; one(await c.client.from('tournaments').select('id').eq('id', id)); return { p_season: null, p_tournament: id } }
