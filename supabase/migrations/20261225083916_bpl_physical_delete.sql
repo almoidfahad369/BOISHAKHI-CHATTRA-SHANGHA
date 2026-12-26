@@ -187,6 +187,5 @@ end $$;
 -- The points of a removed tournament disappear with it; the club audit has to show that.
 create trigger bpl_points_delete_audit after delete on public.bpl_points_table for each row execute function public.audit_row();
 
--- The helpers work only from inside public.bpl_delete, so nobody can reach them on their own.
-revoke execute on function public.bpl_drop_player(uuid), public.bpl_guard_season_delete(uuid) from authenticated, anon, public;
+revoke execute on function public.bpl_delete(text, uuid, text), public.bpl_drop_player(uuid), public.bpl_guard_season_delete(uuid) from public, anon;
 grant execute on function public.bpl_delete(text, uuid, text) to service_role, authenticated;
