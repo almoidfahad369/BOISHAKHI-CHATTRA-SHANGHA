@@ -28,9 +28,9 @@ async function probe(name: string, read: () => Promise<unknown>): Promise<Probe>
   }
 }
 
-/** Temporary preview diagnostic: public records only, and never deployment secrets. */
+/** Temporary diagnostic: public counts and error codes only, never deployment secrets. */
 export async function GET(request: Request) {
-  if (process.env.VERCEL_ENV !== 'preview') return NextResponse.json({ ok: false }, { status: 404 })
+  if (process.env.VERCEL_ENV !== 'production') return NextResponse.json({ ok: false }, { status: 404 })
   const season = new URL(request.url).searchParams.get('season') ?? 'cf88e9a2-6229-4018-a630-5da3d92aca62'
   const tournament = 'a82084fd-26b4-4b83-8cbd-d8ef7b5b45e5'
   const probes = await Promise.all([
