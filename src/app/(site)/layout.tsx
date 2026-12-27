@@ -32,6 +32,9 @@ export default async function SiteLayout({ children }: { children: ReactNode }) 
             <nav key={title} aria-label={title}><h2 className="text-lg">{title}</h2><ul className="mt-2">{links.map(([href, text]) => <li key={href}><Link href={href} className="inline-block py-1.5 text-white/85 underline-offset-4 hover:text-white hover:underline">{text}</Link></li>)}</ul></nav>
           ))}
         </div>
+        <div className="border-t border-white/10">
+          <p className="shell py-5 text-center text-sm text-white/70">সৌজন্যে — আল মুঈদ ফাহাদ</p>
+        </div>
       </footer>
     </div>
   )
