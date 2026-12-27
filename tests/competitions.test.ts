@@ -277,6 +277,9 @@ describe('public reading', () => {
     expect(new Date(inner.find((x) => x.id === tour)?.start_date as Date).toISOString().slice(0, 10)).toBe('2025-12-01')
     expect(inner.find((x) => x.id === tour2)).toMatchObject({ status: 'completed', match_count: 1, tournament_names_bn: 'নকআউট' })
 
+    const seasonRows = await as(null, 'select type from bpl_season_list')
+    expect(seasonRows.length).toBeGreaterThan(0)
+    expect(seasonRows.every((row) => row.type === 'bpl')).toBe(true)
     const [season] = await as(null, 'select id, status, team_count, match_count, tournament_count, tournament_names_bn, champion_bn from bpl_season_list where id = $1', [old])
     expect(season).toMatchObject({ id: old, status: 'completed', team_count: 2, match_count: 2, tournament_count: 2, champion_bn: 'পুরনো দল A' })
     expect(season.tournament_names_bn).toContain('লিগ'); expect(season.tournament_names_bn).toContain('নকআউট')
