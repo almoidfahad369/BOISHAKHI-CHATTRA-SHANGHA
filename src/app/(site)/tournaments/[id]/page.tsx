@@ -1,6 +1,6 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
-import { notFound } from 'next/navigation'
+import { notFound, redirect } from 'next/navigation'
 import { cache } from 'react'
 import { Trophy } from 'lucide-react'
 import { LiveRefresh } from '@/components/live-refresh'
@@ -15,17 +15,23 @@ import { TabLinks } from '@/components/ui/tabs'
 import { mediaUrl } from '@/lib/env'
 import { getI18n } from '@/lib/i18n-server'
 import { TONE, label } from '@/lib/labels'
-import { getActive, getSponsors, getSquads } from '@/lib/live/data'
+import { competitionHref, getActive, getCompetition, getSponsors, getSquads, type Competition } from '@/lib/live/data'
 import { db } from '@/lib/supabase/server'
 import type { Row } from '@/lib/utils'
 
 type Props = { params: Promise<{ id: string }>; searchParams: Promise<{ tab?: string }> }
-const load = cache(async (id: string) => (await (await db()).from('tournament_list').select('*').eq('id', id).maybeSingle()).data as Row | null)
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+const load = cache(async (id: string): Promise<Row | null> => {
+  if (!UUID.test(id)) return null
+  const regular = (await (await db()).from('tournament_list').select('*').eq('id', id).maybeSingle()).data as Row | null
+  return regular ?? await getCompetition('bpl', id)
+})
 export async function generateMetadata({ params }: Props): Promise<Metadata> { const { f } = await getI18n(); const x = await load((await params).id); return x ? { title: f.pick(x) } : {} }
 
 export default async function Tournament({ params, searchParams }: Props) {
   const { t, f } = await getI18n(); const { id } = await params; const x = await load(id)
   if (!x) notFound()
+  if (x.type === 'bpl') redirect(competitionHref(x as Competition))
   const client = await db()
   const [m, p, s, st, r] = await Promise.all([
     client.from('match_list').select('*').eq('tournament_id', id).order('match_no'), client.from('points_table').select('*').eq('tournament_id', id),

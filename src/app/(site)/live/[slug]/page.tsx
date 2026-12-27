@@ -14,6 +14,6 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 }
 export default async function Live({ params }: Props) {
   const [{ t }, m] = await Promise.all([getI18n(), getLive((await params).slug)]); if (!m) notFound()
-  const home = m.scope === 'bpl' ? '/bpl' : `/tournaments/${m.competition.id}`
+  const home = m.scope === 'bpl' ? (m.seasonId ? `/bpl?season=${m.seasonId}&tournament=${m.competition.id}` : '/bpl') : `/tournaments/${m.competition.id}`
   return <LivePage initial={m} fixtures={<p className="mt-8"><Link href={home} className="font-semibold text-primary underline-offset-4 hover:underline">{t('সূচি, পয়েন্ট টেবিল ও দল দেখুন', 'Fixtures, points table and teams')}</Link></p>} />
 }

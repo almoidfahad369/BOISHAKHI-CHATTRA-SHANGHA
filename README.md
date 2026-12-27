@@ -86,7 +86,8 @@ A season goes like this:
 ## Live matches, tournaments and the lottery
 
 - **Public pages:** `/live` lists every match in progress. Each match has one address, `/live/<slug>`, with scorecard, commentary and squads. `/live/<slug>/display` is the stadium screen (keys 1, 2, 3 choose the layout, Q the QR code, F full screen). `/live/<slug>/display?preset=broadcast` is an overlay for video streams; add `&bg=green` for a green screen. `/live/<slug>/embed` can be placed on another site.
-- **BPL and tournaments are separate:** `/bpl` for the league, `/tournaments` for football, badminton and other sports.
+- **One public tournament list:** `/tournaments` includes every inner BPL tournament alongside football, badminton and other sports. `/bpl?season=<seasonId>` is the season overview; adding `&tournament=<tournamentId>` opens one inner tournament with its own fixtures, table, squads and leaders. `/tournaments/<tournamentId>` also resolves that BPL address.
+- **Public competition API:** `/api/public/competitions/<kind>` lists a sport, and `/api/public/competitions/<kind>/<id>` returns one tournament. Its `fixtures`, `standings`, `teams`, and `stats/leaders` subpaths use the same tournament or season identity.
 - **Scoring:** `/admin/scoring`. A tournament admin assigns a scorer to each match. Football has a real clock, badminton has deuce and best of three, other sports count points or sets. Entries are kept on the phone without a connection and sent later, once only.
 - **Rules per tournament:** minutes per half, points per game, sets, squad size, undo window, banner and rules text are on the tournament form.
 - **Team Admin:** set on the team form. The member then has *My team* in the portal and can propose changes, which staff decide at `/admin/team-requests`.

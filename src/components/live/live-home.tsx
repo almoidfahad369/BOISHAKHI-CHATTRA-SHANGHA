@@ -18,7 +18,7 @@ export function LiveHome({ initial }: { initial: LiveSummary[] }) {
       <Board m={m} heading="h2" />
       <div className="shell flex flex-wrap items-center gap-3 py-5">
         <Button asChild variant="gold"><Link href={`/live/${m.slug}`}>{t('সরাসরি স্কোর দেখুন', 'Follow live')}</Link></Button>
-        <Button asChild variant="onDark"><Link href={m.scope === 'bpl' ? '/bpl' : `/tournaments/${m.competition.id}`}>{m.scope === 'bpl' ? t('BPL-এর সব খবর', 'All about BPL') : say(m.competition, f)}</Link></Button>
+        <Button asChild variant="onDark"><Link href={m.scope === 'bpl' ? (m.seasonId ? `/bpl?season=${m.seasonId}&tournament=${m.competition.id}` : '/bpl') : `/tournaments/${m.competition.id}`}>{m.scope === 'bpl' ? [say(m.competition, f), m.season ? say(m.season, f) : ''].filter(Boolean).join(' · ') : say(m.competition, f)}</Link></Button>
         {more.length > 0 && <Link href="/live" className="ml-auto font-semibold text-gold underline underline-offset-4">{t(`আরও ${f.num(more.length)}টি লাইভ ম্যাচ`, `${more.length} more live match${more.length === 1 ? '' : 'es'}`)}</Link>}
       </div>
     </section>
@@ -27,14 +27,14 @@ export function LiveHome({ initial }: { initial: LiveSummary[] }) {
 
 export function LiveLine({ m }: { m: LiveSummary }) {
   const { t, f } = useI18n(); const score = useScore(m)
-  return <><div className="mb-2 flex flex-wrap items-center justify-between gap-2 text-[0.95rem]"><span className="min-w-0 truncate text-muted-foreground">{m.scope === 'bpl' && 'BPL, '}{say(m.competition, f)}</span><span className="flex items-center gap-2"><LiveBadge>{t('লাইভ', 'Live')}</LiveBadge>{phaseText(m, f, t)}</span></div>
+  return <><div className="mb-2 flex flex-wrap items-center justify-between gap-2 text-[0.95rem]"><span className="min-w-0 truncate text-muted-foreground">{m.scope === 'bpl' ? ['BPL', m.season ? say(m.season, f) : '', say(m.competition, f)].filter(Boolean).join(' · ') : say(m.competition, f)}</span><span className="flex items-center gap-2"><LiveBadge>{t('লাইভ', 'Live')}</LiveBadge>{phaseText(m, f, t)}</span></div>
     <div className="grid gap-1.5">{SIDES.map((s) => { const x = score(s); return <p key={s} className="flex items-center gap-3"><Mark m={m} side={s} className="size-9 text-[0.85rem]" /><span className="min-w-0 flex-1 truncate font-display text-lg font-semibold">{teamOf(m, s, f, t)}</span>{x && <span className="tnum whitespace-nowrap text-xl font-bold">{x.main}{x.note && <span className="ml-1.5 text-[0.95rem] font-medium text-muted-foreground">({x.note})</span>}</span>}</p> })}</div>
     {lineText(m, f, t) && <p className="mt-2 font-medium">{lineText(m, f, t)}</p>}</>
 }
 
 /** Every match that is live now, BPL first. */
-export function LiveList({ initial, empty, only, className }: { initial: LiveSummary[]; empty?: ReactNode; only?: { scope: 'bpl' | 'tournament'; competition?: string }; className?: string }) {
-  const list = useActive(initial).filter((m) => !only || (m.scope === only.scope && (!only.competition || m.competition.id === only.competition)))
+export function LiveList({ initial, empty, only, className }: { initial: LiveSummary[]; empty?: ReactNode; only?: { scope: 'bpl' | 'tournament'; competition?: string; season?: string }; className?: string }) {
+  const list = useActive(initial).filter((m) => !only || (m.scope === only.scope && (!only.competition || m.competition.id === only.competition) && (!only.season || m.seasonId === only.season)))
   if (!list.length) return empty ?? null
   return <ul className={cn('grid gap-3 md:grid-cols-2', className)}>{list.map((m) => <li key={m.id}><Link href={`/live/${m.slug}`} className="block h-full rounded-lg border bg-card p-4 hover:border-primary"><LiveLine m={m} /></Link></li>)}</ul>
 }

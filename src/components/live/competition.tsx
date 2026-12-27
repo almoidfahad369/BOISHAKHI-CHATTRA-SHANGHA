@@ -9,12 +9,15 @@ import { cn } from '@/lib/utils'
 import { SIDES, isOn, lineText, phaseText, say, teamOf } from './text'
 
 /** The parts every competition page is made of: BPL and the tournaments show the same things from separate data. */
-export async function MatchTile({ m }: { m: LiveSummary }) {
+export async function MatchTile({ m, showCompetition, className }: { m: LiveSummary; showCompetition?: boolean; className?: string }) {
   const { t, f } = await getI18n(); const line = lineText(m, f, t)
   const score = (s: 'a' | 'b') => { if (m.status === 'scheduled') return null; if (m.engine === 'cricket') { const i = m.innings.find((x) => x.side === s); return i ? <>{f.num(i.runs)}/{f.num(i.wickets)}<span className="ml-1.5 text-[0.95rem] font-medium text-muted-foreground">({f.overs(i.balls)})</span></> : null } return f.num(m.score[s]) }
+  /** A BPL match shows both its inner tournament and its parent season. */
+  const tournament = f.pick({ name_bn: m.competition.bn, name_en: m.competition.en })
+  const where = m.scope === 'bpl' && m.season ? `${tournament} · ${f.pick({ name_bn: m.season.bn, name_en: m.season.en })}` : tournament
   return (
-    <Link href={`/live/${m.slug}`} className="flex h-full flex-col rounded-lg border bg-card p-4 transition-colors hover:border-primary">
-      <span className="mb-3 flex items-center justify-between gap-3 text-[0.95rem] text-muted-foreground"><span className="truncate">{label('matchStage', m.stage, t)}, {t('ম্যাচ', 'match')} {f.num(m.matchNo)}</span>{isOn(m) ? <LiveBadge>{t('লাইভ', 'Live')}</LiveBadge> : <time className="whitespace-nowrap" dateTime={m.at ?? undefined}>{m.at ? f.dateTime(m.at) : t('সময় পরে', 'Time to come')}</time>}</span>
+    <Link href={`/live/${m.slug}`} className={cn('flex h-full flex-col rounded-lg border bg-card p-4 transition-colors hover:border-primary', className)}>
+      <span className="mb-3 flex items-center justify-between gap-3 text-[0.95rem] text-muted-foreground"><span className="truncate">{showCompetition ? where : `${label('matchStage', m.stage, t)}, ${t('ম্যাচ', 'match')} ${f.num(m.matchNo)}`}</span>{isOn(m) ? <LiveBadge>{t('লাইভ', 'Live')}</LiveBadge> : <time className="whitespace-nowrap" dateTime={m.at ?? undefined}>{m.at ? f.dateTime(m.at) : t('সময় পরে', 'Time to come')}</time>}</span>
       {SIDES.map((s) => <span key={s} className={cn('flex items-center gap-3 py-1', m.winner && m.winner !== s && 'text-muted-foreground')}><TeamMark name={teamOf(m, s, f, t)} short={m[s]?.short} color={m[s]?.color} logo={mediaUrl(m[s]?.logo)} className="size-9 text-[0.85rem]" /><span className="min-w-0 flex-1 truncate font-display text-lg font-semibold">{teamOf(m, s, f, t)}</span><span className="tnum whitespace-nowrap text-xl font-bold">{score(s)}</span></span>)}
       <span className="mt-auto block pt-3 text-[0.95rem] text-muted-foreground">{line || (m.status === 'scheduled' ? say(m.venue, f) || t('মাঠ পরে জানানো হবে', 'Venue to come') : phaseText(m, f, t))}</span>
     </Link>

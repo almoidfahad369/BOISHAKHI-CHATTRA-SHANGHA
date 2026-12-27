@@ -8,7 +8,7 @@ export type LiveTeam = Name & { id: string; short: string; color: string; logo: 
 export type LiveStatus = 'scheduled' | 'live' | 'innings_break' | 'completed' | 'abandoned'
 export type LiveSummary = {
   id: string; slug: string; scope: 'bpl' | 'tournament'; sport: string; engine: 'cricket' | 'football' | 'badminton' | 'generic'; status: LiveStatus
-  competition: Name & { id: string }; stage: string; matchNo: number; venue: Name; officials: string; at: string | null; startedAt: string | null
+  competition: Name & { id: string }; season: Name | null; seasonId: string | null; stage: string; matchNo: number; venue: Name; officials: string; at: string | null; startedAt: string | null
   a: LiveTeam | null; b: LiveTeam | null; winner: Side | null; result: { type: string; margin: number | null; revised: boolean } | null; toss: { side: Side; decision: string | null } | null; mom: Name | null
   innings: { side: Side; runs: number; wickets: number; balls: number; target: number | null; overs: number }[]
   score: { a: number; b: number }; sets: { a: number; b: number }[]; phase: string; period: number; state: Row; clock: { startedAt: string | null; seconds: number; stoppage: number }; rules: { halfMinutes: number; gamePoints: number; pointCap: number; bestOf: number; bySets: boolean }
@@ -29,7 +29,7 @@ export function bplSummary(m: Row): LiveSummary {
   const innings = (m.innings ?? []) as Row[]; const r = m.result_json as Row | null; const toss = m.toss_info_json as Row | null
   return {
     id: m.id, slug: m.public_slug, scope: 'bpl', sport: 'cricket', engine: 'cricket', status: inBreak('cricket', m, innings) ? 'innings_break' : m.status === 'locked' ? 'completed' : m.status,
-    competition: { ...names(m.tournament_name, m.tournament_name_en), id: m.season_id }, stage: m.stage, matchNo: m.match_no, venue: names(m.venue, m.venue), officials: '', at: m.match_datetime, startedAt: m.started_at ?? null,
+    competition: { ...names(m.tournament_name, m.tournament_name_en), id: m.tournament_id }, season: names(m.season_name, m.season_name_en), seasonId: m.season_id, stage: m.stage, matchNo: m.match_no, venue: names(m.venue, m.venue), officials: '', at: m.match_datetime, startedAt: m.started_at ?? null,
     a: team('a'), b: team('b'), winner: sideOf(m, m.winner_team_id ?? r?.winner_team_id), result: r?.type ? { type: r.type, margin: r.margin ?? null, revised: !!r.revised } : null,
     toss: toss?.winner_team_id ? { side: sideOf(m, toss.winner_team_id) ?? 'a', decision: toss.decision ?? null } : null, mom: m.mom_bn ? names(m.mom_bn, m.mom_en) : null,
     innings: innings.map((i) => ({ side: sideOf(m, i.team_id) ?? 'a', runs: i.runs, wickets: i.wickets, balls: i.balls, target: i.target, overs: i.overs })),
@@ -42,7 +42,7 @@ export function matchSummary(m: Row): LiveSummary {
   const innings = (m.innings ?? []) as Row[]
   return {
     id: m.id, slug: m.public_slug, scope: 'tournament', sport: m.sport_key, engine: m.engine, status: inBreak(m.engine, m, innings) ? 'innings_break' : m.status,
-    competition: { ...names(m.tournament_bn, m.tournament_en), id: m.tournament_id }, stage: m.stage, matchNo: m.match_no, venue: names(m.venue_bn, m.venue_en), officials: m.officials ?? '', at: m.scheduled_at, startedAt: m.started_at,
+    competition: { ...names(m.tournament_bn, m.tournament_en), id: m.tournament_id }, season: null, seasonId: null, stage: m.stage, matchNo: m.match_no, venue: names(m.venue_bn, m.venue_en), officials: m.officials ?? '', at: m.scheduled_at, startedAt: m.started_at,
     a: team('a'), b: team('b'), winner: sideOf(m, m.winner_team_id), result: m.result_type ? { type: m.result_type, margin: m.result_margin ?? null, revised: false } : null,
     toss: m.toss_winner_id ? { side: sideOf(m, m.toss_winner_id) ?? 'a', decision: m.toss_decision } : null, mom: m.mom_bn ? names(m.mom_bn, m.mom_en) : null,
     innings: innings.map((i) => ({ side: sideOf(m, i.team_id) ?? 'a', runs: i.runs, wickets: i.wickets, balls: i.balls, target: i.target, overs: i.overs })),

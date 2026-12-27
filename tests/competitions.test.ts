@@ -258,4 +258,42 @@ describe('public reading', () => {
     const names = ['match_record_event', 'match_undo_event', 'match_finish', 'lock_match', 'assign_match_scorer', 'lottery_view', 'lottery_start', 'lottery_reveal', 'lottery_confirm', 'lottery_reset', 'lottery_move', 'lottery_create', 'propose_team_change', 'review_team_change', 'match_project']
     expect(await raw("select proname from pg_proc p where pronamespace = 'public'::regnamespace and proname = any($1) and has_function_privilege('anon', p.oid, 'execute')", [names])).toEqual([])
   })
+
+  it('lists every inner BPL tournament separately and keeps the season projection', async () => {
+    const old = (await raw("insert into bpl_seasons (name, year, settings_json) values ('BPL 2025', 2025, '{\"registration_open\": false}') returning id"))[0].id as string
+    const a = (await raw('insert into bpl_teams (season_id, name, purse_budget) values ($1, $2, 0) returning id', [old, 'পুরনো দল A']))[0].id as string
+    const b = (await raw('insert into bpl_teams (season_id, name, purse_budget) values ($1, $2, 0) returning id', [old, 'পুরনো দল B']))[0].id as string
+    const tour = (await raw('insert into bpl_tournaments (season_id, name, format) values ($1, $2, $3) returning id', [old, 'লিগ', 'round_robin']))[0].id as string
+    const tour2 = (await raw('insert into bpl_tournaments (season_id, name, format) values ($1, $2, $3) returning id', [old, 'নকআউট', 'knockout']))[0].id as string
+    await raw('insert into bpl_matches (tournament_id, match_no, team_a_id, team_b_id, status, match_datetime) values ($1, 1, $2, $3, $4, $5)', [tour, a, b, 'completed', '2025-12-01 12:00+06'])
+    await raw('insert into bpl_matches (tournament_id, match_no, team_a_id, team_b_id, status, match_datetime) values ($1, 1, $2, $3, $4, $5)', [tour2, a, b, 'completed', '2025-12-02 12:00+06'])
+    await raw('insert into bpl_awards (season_id, award, team_id) values ($1, $2, $3)', [old, 'champion', a])
+
+    const list = await as(null, 'select type, id, season_id, tournament_id, status, team_count, match_count, tournament_count, tournament_names_bn, champion_bn, start_date from competitions order by type, year desc')
+    const inner = list.filter((x) => x.season_id === old)
+    expect(inner).toHaveLength(2)
+    expect(inner.map((x) => x.id).sort()).toEqual([tour, tour2].sort())
+    expect(inner.find((x) => x.id === tour)).toMatchObject({ type: 'bpl', season_id: old, tournament_id: tour, status: 'completed', team_count: 2, match_count: 1, tournament_count: 1, tournament_names_bn: 'লিগ', champion_bn: 'পুরনো দল A' })
+    expect(new Date(inner.find((x) => x.id === tour)?.start_date as Date).toISOString().slice(0, 10)).toBe('2025-12-01')
+    expect(inner.find((x) => x.id === tour2)).toMatchObject({ status: 'completed', match_count: 1, tournament_names_bn: 'নকআউট' })
+
+    const [season] = await as(null, 'select id, status, team_count, match_count, tournament_count, tournament_names_bn, champion_bn from bpl_season_list where id = $1', [old])
+    expect(season).toMatchObject({ id: old, status: 'completed', team_count: 2, match_count: 2, tournament_count: 2, champion_bn: 'পুরনো দল A' })
+    expect(season.tournament_names_bn).toContain('লিগ'); expect(season.tournament_names_bn).toContain('নকআউট')
+    expect(list.find((x) => x.season_id === ids.season)).toMatchObject({ type: 'bpl', season_id: ids.season })
+    expect(list.some((x) => x.type === 'football')).toBe(true)
+    const [regular] = await raw("select id from tournaments where sport_key = 'football' limit 1")
+    expect(list.find((x) => x.id === regular.id)).toMatchObject({ type: 'football', season_id: null, tournament_id: regular.id })
+
+    const [counter] = await as(null, "select (public_stats() ->> 'tournaments')::int as actual, ((select count(*) from tournaments where status not in ('draft', 'cancelled')) + (select count(*) from bpl_tournaments))::int as expected")
+    expect(counter.actual).toBe(counter.expected)
+    const [leader] = await as(null, 'select tournament_id, player_id, runs from bpl_tournament_leaders limit 1')
+    expect(leader).toBeTruthy()
+
+    // An empty season is still a draft, but its newly added inner tournament is public immediately.
+    const fresh = (await raw("insert into bpl_seasons (name, year, settings_json) values ('BPL 2029', 2029, '{\"registration_open\": false}') returning id"))[0].id as string
+    expect((await as(null, 'select status from bpl_season_list where id = $1', [fresh]))[0].status).toBe('draft')
+    const empty = (await raw('insert into bpl_tournaments (season_id, name, format) values ($1, $2, $3) returning id', [fresh, 'নতুন লিগ', 'round_robin']))[0].id as string
+    expect((await as(null, 'select type, season_id, status, match_count, tournament_count from competitions where id = $1', [empty]))[0]).toMatchObject({ type: 'bpl', season_id: fresh, status: 'ongoing', match_count: 0, tournament_count: 1 })
+  })
 })

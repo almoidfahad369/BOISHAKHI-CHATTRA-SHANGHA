@@ -1,46 +1,58 @@
 import Link from 'next/link'
 import { CalendarDays, MapPin } from 'lucide-react'
 import { LiveRefresh } from '@/components/live-refresh'
+import { MatchTile } from '@/components/live/competition'
 import { LiveHome } from '@/components/live/live-home'
 import { LotteryHome } from '@/components/live/lottery-public'
 import { HeroCrest, Rise } from '@/components/site/hero-motion'
 import { NoticeList } from '@/components/site/notice-list'
 import { SectionHead } from '@/components/site/section-head'
-import { MatchCard } from '@/components/sports/match-card'
 import { Button } from '@/components/ui/button'
 import { Badge, Empty } from '@/components/ui/display'
 import { mediaUrl } from '@/lib/env'
 import { getI18n } from '@/lib/i18n-server'
-import { label } from '@/lib/labels'
-import { getActive, getActiveLottery } from '@/lib/live/data'
+import { TONE, label } from '@/lib/labels'
+import { competitionHref, getActive, getActiveLottery, getCompetitions, getMatchHighlights, type Competition } from '@/lib/live/data'
 import { db } from '@/lib/supabase/server'
 
 export default async function Home() {
   const { t, f } = await getI18n()
   const client = await db()
   const now = new Date().toISOString()
-  const [club, stats, live, lottery, next, last, tournaments, notices, news, events] = await Promise.all([
+  const [club, stats, live, lottery, highlights, competitions, notices, news, events] = await Promise.all([
     client.from('club_profile').select('*').maybeSingle(), client.rpc('public_stats'),
     getActive(),
     getActiveLottery(),
-    client.from('match_list').select('*').eq('status', 'scheduled').gte('scheduled_at', now).order('scheduled_at').limit(3),
-    client.from('match_list').select('*').eq('status', 'completed').order('completed_at', { ascending: false }).limit(3),
-    client.from('tournament_list').select('*').in('status', ['registration', 'auction', 'ongoing']).order('start_date').limit(6),
+    getMatchHighlights(3),
+    getCompetitions(),
     client.from('notices').select('*').order('is_pinned', { ascending: false }).order('published_at', { ascending: false }).limit(4),
     client.from('news').select('*').order('published_at', { ascending: false }).limit(3),
     client.from('events').select('*').eq('audience', 'public').gte('starts_at', now).order('starts_at').limit(4),
   ])
-  const matches = [...(next.data ?? []), ...(last.data ?? [])].slice(0, 3)
-  const list = tournaments.data ?? []
-  const featured = list.find((x) => x.status === 'registration') ?? list.find((x) => x.status === 'auction') ?? list[0]
+  const matches = [...highlights.next, ...highlights.last].slice(0, 3)
+  // Every inner BPL tournament and every tournament of the other sports, side by side.
+  const current = competitions.filter((x) => x.status !== 'completed' && x.status !== 'cancelled')
+    .sort((a, b) => String(a.start_date ?? '9999').localeCompare(String(b.start_date ?? '9999')))
+  const done = competitions.filter((x) => x.status === 'completed').sort((a, b) => b.year - a.year || String(b.start_date ?? '').localeCompare(String(a.start_date ?? '')))
+  const featured = current.find((x) => x.status === 'registration') ?? current.find((x) => x.status === 'auction') ?? current[0]
+  const rest = current.filter((x) => x.id !== featured?.id)
   const [lead, ...restNews] = news.data ?? []
   const c = club.data
   const counters: [string, number][] = [
     [t('নিবন্ধিত সদস্য', 'Registered members'), stats.data?.members], [t('টুর্নামেন্ট', 'Tournaments'), stats.data?.tournaments], [t('সম্পন্ন ম্যাচ', 'Matches played'), stats.data?.matches], [t('বছরের পথচলা', 'Years since founding'), stats.data?.years],
   ]
+  const row = (x: Competition) => {
+    const seasonName = f.pick({ name_bn: x.season_name_bn ?? '', name_en: x.season_name_en ?? '' })
+    const context = x.type === 'bpl' ? `${seasonName || f.pick(x, 'sport')} · ${label('bplFormat', x.format, t)}` : label('tournamentFormat', x.format, t)
+    return <li key={x.id}><Link href={competitionHref(x)} className="group flex flex-wrap items-center justify-between gap-x-6 gap-y-1 py-3.5">
+      <span className="min-w-0"><span className="block font-display text-lg font-semibold group-hover:text-brand">{f.pick(x)}</span>
+        <span className="block text-[0.95rem] text-muted-foreground">{f.pick(x, 'sport')} · {context}{x.champion_bn && ` · ${x.season_id && x.season_id !== x.id ? t('মৌসুমের চ্যাম্পিয়ন', 'Season champion') : t('চ্যাম্পিয়ন', 'Champions')} ${f.pick(x, 'champion')}`}</span></span>
+      <Badge tone={TONE[x.status] ?? 'neutral'}>{label('tournamentStatus', x.status, t)}</Badge>
+    </Link></li>
+  }
   return (
     <>
-      <LiveRefresh tables={['matches']} poll={120} />
+      <LiveRefresh tables={['matches', 'bpl_matches']} poll={120} />
       <section className="stadium relative isolate overflow-hidden">
         <img src="/images/hero-ground.jpg" alt="" className="absolute inset-0 -z-10 size-full object-cover object-[70%_60%]" fetchPriority="high" />
         <div className="absolute inset-0 -z-10 bg-[linear-gradient(90deg,rgba(4,23,13,.92),rgba(4,23,13,.72)_55%,rgba(4,23,13,.35)),linear-gradient(0deg,#04170d,transparent_45%)]" aria-hidden />
@@ -58,8 +70,8 @@ export default async function Home() {
           <div className="hidden lg:block"><HeroCrest /></div>
         </div>
         {matches.length > 0 && (
-          <div className="shell pb-10"><h2 className="mb-3 text-xl">{next.data?.length ? t('সামনের ম্যাচ', 'Next matches') : t('সর্বশেষ ফল', 'Latest results')}</h2>
-            <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-3">{matches.map((m) => <MatchCard key={m.id} match={m} showTournament className="glass" />)}</div>
+          <div className="shell pb-10"><h2 className="mb-3 text-xl">{highlights.next.length ? t('সামনের ম্যাচ', 'Next matches') : t('সর্বশেষ ফল', 'Latest results')}</h2>
+            <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-3">{matches.map((m) => <MatchTile key={m.id} m={m} showCompetition className="glass" />)}</div>
           </div>
         )}
       </section>
@@ -70,23 +82,37 @@ export default async function Home() {
         </dl>
       </section>
 
-      {featured && (
+      {(featured || done.length > 0) && (
         <section className="shell pt-14">
-          <div className="grid overflow-hidden rounded-lg bg-brand text-white md:grid-cols-[1fr_auto]">
-            <div className="p-6 sm:p-9">
-              <Badge tone="gold" className="bg-gold text-[#10231a]">{label('tournamentStatus', featured.status, t)}</Badge>
-              <h2 className="mt-3 text-3xl sm:text-5xl">{f.pick(featured)}</h2>
-              <p className="mt-3 max-w-[55ch] text-white/90">{f.pick(featured, 'description')}</p>
-              <p className="mt-4 flex flex-wrap gap-x-5 gap-y-1 text-white/90">
-                {featured.start_date && <span className="inline-flex items-center gap-1.5"><CalendarDays className="size-4" aria-hidden />{f.date(featured.start_date)}</span>}
-                {featured.venue_bn && <span className="inline-flex items-center gap-1.5"><MapPin className="size-4" aria-hidden />{f.pick(featured, 'venue')}</span>}
-              </p>
-            </div>
-            <div className="flex flex-col justify-end gap-3 p-6 pt-0 sm:p-9 md:pt-9">
-              {featured.status === 'auction' && <Button asChild variant="gold"><Link href={`/auction/${featured.id}`}>{t('নিলাম কক্ষে যান', 'Go to the auction room')}</Link></Button>}
-              {featured.status === 'registration' && <Button asChild variant="gold"><Link href="/portal/tournaments">{t('খেলোয়াড় নিবন্ধন করুন', 'Register as a player')}</Link></Button>}
-              <Button asChild variant="onDark"><Link href={`/tournaments/${featured.id}`}>{t('সূচি ও দল দেখুন', 'Fixtures and teams')}</Link></Button>
-            </div>
+          <SectionHead title={t('টুর্নামেন্ট ও আসর', 'Tournaments and seasons')} href="/tournaments" more={t('সব দেখুন', 'See all')} />
+          <div className="grid gap-10 lg:grid-cols-[1.15fr_1fr]">
+            <section>
+              <h3 className="mb-3 text-lg text-muted-foreground">{t('চলমান ও আসন্ন', 'Current and upcoming')}</h3>
+              {featured && (
+                <div className="grid overflow-hidden rounded-lg bg-brand text-white md:grid-cols-[1fr_auto]">
+                  <div className="p-6 sm:p-9">
+                    <Badge tone="gold" className="bg-gold text-[#10231a]">{label('tournamentStatus', featured.status, t)}</Badge>
+                    <h3 className="mt-3 text-3xl sm:text-5xl">{f.pick(featured)}</h3>
+                    <p className="mt-3 max-w-[55ch] text-white/90">{f.pick(featured, 'description')}</p>
+                    <p className="mt-4 flex flex-wrap gap-x-5 gap-y-1 text-white/90">
+                      {featured.start_date && <span className="inline-flex items-center gap-1.5"><CalendarDays className="size-4" aria-hidden />{f.date(featured.start_date)}</span>}
+                      {featured.venue_bn && <span className="inline-flex items-center gap-1.5"><MapPin className="size-4" aria-hidden />{f.pick(featured, 'venue')}</span>}
+                    </p>
+                  </div>
+                  <div className="flex flex-col justify-end gap-3 p-6 pt-0 sm:p-9 md:pt-9">
+                    {featured.status === 'auction' && featured.type !== 'bpl' && <Button asChild variant="gold"><Link href={`/auction/${featured.id}`}>{t('নিলাম কক্ষে যান', 'Go to the auction room')}</Link></Button>}
+                    {featured.status === 'registration' && <Button asChild variant="gold"><Link href={featured.type === 'bpl' ? '/portal/bpl' : '/portal/tournaments'}>{t('খেলোয়াড় নিবন্ধন করুন', 'Register as a player')}</Link></Button>}
+                    <Button asChild variant="onDark"><Link href={competitionHref(featured)}>{t('সূচি ও দল দেখুন', 'Fixtures and teams')}</Link></Button>
+                  </div>
+                </div>
+              )}
+              {!!rest.length && <ul className="divide-y border-t">{rest.map(row)}</ul>}
+            </section>
+            <section>
+              <h3 className="mb-3 text-lg text-muted-foreground">{t('সম্পন্ন আসর', 'Completed seasons')}</h3>
+              {done.length ? <ul className="divide-y border-t">{done.map(row)}</ul>
+                : <Empty title={t('এখনো কোনো আসর শেষ হয়নি', 'No season has finished yet')} className="rounded-lg border">{t('আসর শেষ হলে তার ফল এখানে থাকবে।', 'A finished season keeps its result here.')}</Empty>}
+            </section>
           </div>
         </section>
       )}
@@ -124,11 +150,9 @@ export default async function Home() {
       <section className="border-t bg-muted">
         <div className="shell grid items-center gap-8 py-12 lg:grid-cols-[1fr_1.4fr]">
           <div><h2 className="text-3xl">{t('সদস্য হবেন যেভাবে', 'How membership works')}</h2><p className="mt-2 text-muted-foreground">{t('মোবাইল থেকেই আবেদন করা যায়। লাগবে একটি ছবি, ঠিকানা ও মোবাইল নম্বর।', 'Apply from your phone. You need a photo, your address and a mobile number.')}</p><Button asChild className="mt-5"><Link href="/register">{t('আবেদন শুরু করুন', 'Start your application')}</Link></Button></div>
-          <ol className="grid gap-3 sm:grid-cols-3">
-            {[[t('আবেদন', 'Apply'), t('তথ্য ও ছবি জমা দিন, আবেদন নম্বর নিন।', 'Submit your details and keep the application number.')], [t('এলাকা যাচাই', 'Area check'), t('মেম্বার অ্যাডমিন ঠিকানা মিলিয়ে দেখেন।', 'The Member Admin verifies your address.')], [t('কমিটির অনুমোদন', 'Approval'), t('সদস্য নম্বর ও ডিজিটাল কার্ড পেয়ে যান।', 'You receive a member ID and digital card.')]].map(([h, b], i) => (
-              <li key={h} className="rounded-lg border bg-card p-5"><span className="tnum text-3xl font-extrabold text-[#d90429]">{f.num(i + 1)}</span><h3 className="mt-1 text-xl">{h}</h3><p className="mt-1 text-muted-foreground">{b}</p></li>
-            ))}
-          </ol>
+          <ol className="grid gap-3 sm:grid-cols-3">{[[t('আবেদন', 'Apply'), t('তথ্য ও ছবি জমা দিন, আবেদন নম্বর নিন।', 'Submit your details and keep the application number.')], [t('এলাকা যাচাই', 'Area check'), t('মেম্বার অ্যাডমিন ঠিকানা মিলিয়ে দেখেন।', 'The Member Admin verifies your address.')], [t('কমিটির অনুমোদন', 'Approval'), t('সদস্য নম্বর ও ডিজিটাল কার্ড পেয়ে যান।', 'You receive a member ID and digital card.')]].map(([h, b], i) => (
+            <li key={h} className="rounded-lg border bg-card p-5"><span className="tnum text-3xl font-extrabold text-[#d90429]">{f.num(i + 1)}</span><h3 className="mt-1 text-xl">{h}</h3><p className="mt-1 text-muted-foreground">{b}</p></li>
+          ))}</ol>
         </div>
       </section>
     </>
