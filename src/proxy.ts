@@ -63,4 +63,4 @@ export async function proxy(request: NextRequest) {
   return response
 }
 
-export const config = { matcher: ['/portal/:path*', '/admin/:path*', '/api/admin/:path*', '/api/scorer/:path*', '/change-password'] }
+export const config = { matcher: ['/portal/:path*', '/admin/:path*', '/api/admin/:path*', '/api/scorer/:path*', '/api/export/:path*', '/change-password'] }
