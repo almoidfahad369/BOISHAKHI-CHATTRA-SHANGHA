@@ -1,7 +1,9 @@
 'use server'
+import { headers } from 'next/headers'
 import { callRpc, fail, failCode, guard } from '@/lib/action'
 import { fromLocalInput } from '@/lib/i18n'
 import { getI18n } from '@/lib/i18n-server'
+import { withPasswordChangeRequired, validatePasswordReset, type PasswordResetInput } from '@/lib/password-security'
 import { RESOURCES, activeFields } from '@/lib/resources'
 import { normalizeMobile, resourceSchema } from '@/lib/schemas'
 import { adminDb, db } from '@/lib/supabase/server'
@@ -94,12 +96,97 @@ export async function createStaff(input: { name: string; email: string; mobile: 
   return setRole(data.user.id, input.roleId, true)
 }
 
-export async function resetUserPassword(userId: string, password: string): Promise<ActionResult> {
+type ResetPasswordForUserArgs = {
+  actorId: string
+  targetUserId: string
+  targetName?: string
+  memberId?: string | null
+  input: PasswordResetInput
+}
+
+const requestIp = async () => {
+  const h = await headers()
+  return h.get('x-real-ip') ?? h.get('x-forwarded-for')?.split(',')[0].trim() ?? h.get('x-vercel-forwarded-for')?.split(',')[0].trim() ?? 'unknown'
+}
+
+/** Supabase Auth hashes the password and invalidates Auth sessions; never log the password itself. */
+const resetPasswordForUser = async ({ actorId, targetUserId, targetName, memberId = null, input }: ResetPasswordForUserArgs): Promise<ActionResult> => {
   const { t } = await getI18n()
-  if (!(await guard('roles.manage'))) return failCode('FORBIDDEN')
-  if (password.length < 10) return { ok: false, error: t('কমপক্ষে ১০ অক্ষরের পাসওয়ার্ড দিন।', 'Use at least 10 characters.') }
-  const { error } = await adminDb().auth.admin.updateUserById(userId, { password })
-  return error ? fail(error) : { ok: true }
+  if (!input || typeof input !== 'object' || (input.reason !== undefined && typeof input.reason !== 'string')) return failCode('INVALID_INPUT')
+  const invalid = validatePasswordReset(input.password, input.confirmPassword, 10)
+  if (invalid === 'PASSWORD_TOO_SHORT') return { ok: false, error: t('কমপক্ষে ১০ অক্ষরের পাসওয়ার্ড দিন।', 'Use at least 10 characters.') }
+  if (invalid === 'PASSWORD_MISMATCH') return { ok: false, error: t('দুই ঘরের পাসওয়ার্ড এক নয়।', 'The two passwords do not match.') }
+  if (invalid) return failCode('INVALID_INPUT')
+  const reason = input.reason?.trim() ?? ''
+  if (reason.length > 500) return { ok: false, error: t('কারণ সর্বোচ্চ ৫০০ অক্ষর হতে পারবে।', 'The reason cannot exceed 500 characters.') }
+
+  const admin = adminDb()
+  const { data: target, error: readError } = await admin.auth.admin.getUserById(targetUserId)
+  if (readError) return fail(readError)
+  if (!target.user) return failCode('NOT_FOUND')
+  const displayName = targetName || target.user.user_metadata?.full_name || target.user.email || targetUserId
+  const revoke = () => admin.rpc('revoke_user_auth_sessions', { p_user_id: targetUserId })
+
+  // Check the revocation helper before changing the password, then revoke again
+  // afterwards to close the small login race window.
+  const before = await revoke()
+  if (before.error) return fail(before.error)
+  const { error: updateError } = await admin.auth.admin.updateUserById(targetUserId, {
+    password: input.password,
+    app_metadata: withPasswordChangeRequired(target.user.app_metadata, input.force === true),
+  })
+  if (updateError) return fail(updateError)
+  const after = await revoke()
+  const ip = await requestIp()
+  const { error: auditError } = await admin.from('audit_logs').insert({
+    user_id: actorId,
+    action: 'password_reset',
+    table_name: 'users',
+    record_id: targetUserId,
+    old_data: { force_password_change: target.user.app_metadata?.force_password_change === true },
+    new_data: {
+      target_user_id: targetUserId,
+      target_name: displayName,
+      member_id: memberId,
+      force_password_change: input.force === true,
+      reason: reason || null,
+      ip_address: ip,
+      sessions_revoked: !after.error,
+    },
+  })
+  if (after.error || auditError) {
+    console.error('Password reset security step failed', { revoke: after.error, audit: auditError })
+    return { ok: false, error: t('পাসওয়ার্ড আপডেট হয়েছে, কিন্তু session/audit step সম্পন্ন হয়নি। ক্লাব অফিসে যোগাযোগ করুন।', 'The password was updated, but a security/audit step did not complete. Contact the club office.') }
+  }
+  return { ok: true }
+}
+
+export async function resetUserPassword(userId: string, password: string): Promise<ActionResult> {
+  const access = await guard('roles.manage')
+  if (!access || !access.roles.includes('super_admin')) return failCode('FORBIDDEN')
+  return resetPasswordForUser({
+    actorId: access.id,
+    targetUserId: userId,
+    input: { password, confirmPassword: password, force: true, reason: 'Password reset from admin users page' },
+  })
+}
+
+export async function resetMemberPassword(memberId: string, input: PasswordResetInput): Promise<ActionResult> {
+  const access = await guard('roles.manage')
+  if (!access || !access.roles.includes('super_admin')) return failCode('FORBIDDEN')
+  const { data: member, error } = await (await db()).from('members').select('id, user_id, full_name_bn, full_name_en').eq('id', memberId).maybeSingle()
+  if (error) return fail(error)
+  if (!member?.user_id) {
+    const { t } = await getI18n()
+    return { ok: false, error: t('এই সদস্যের login account linked নেই।', 'This member has no linked login account.') }
+  }
+  return resetPasswordForUser({
+    actorId: access.id,
+    targetUserId: member.user_id,
+    targetName: member.full_name_bn || member.full_name_en,
+    memberId: member.id,
+    input,
+  })
 }
 
 // ---------- attendance, feedback ----------

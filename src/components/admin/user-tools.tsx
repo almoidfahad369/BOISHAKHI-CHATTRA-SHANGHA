@@ -9,12 +9,12 @@ import { Field, Input, Select } from '@/components/ui/form'
 import { useAction } from '@/components/use-action'
 import type { Row } from '@/lib/utils'
 
-export function RoleEditor({ user, roles, has }: { user: { id: string; name: string; active: boolean; self: boolean }; roles: Row[]; has: number[] }) {
+export function RoleEditor({ user, roles, has, canResetPassword }: { user: { id: string; name: string; active: boolean; self: boolean }; roles: Row[]; has: number[]; canResetPassword: boolean }) {
   const { t, f } = useI18n(); const { run, pending } = useAction()
   return (
     <Dialog title={user.name} description={t('পরিবর্তন সঙ্গে সঙ্গে কার্যকর হয়।', 'Changes take effect immediately.')} trigger={<Button size="sm" variant="outline">{t('পরিচালনা', 'Manage')}</Button>}>
       <ul className="divide-y border-y">{roles.map((r) => <li key={r.id}><label className="flex items-start gap-3 py-2.5"><input type="checkbox" className="mt-1.5 size-5 accent-brand" checked={has.includes(r.id)} disabled={pending || (user.self && r.key === 'super_admin')} onChange={(e) => { const on = e.target.checked; run(() => setRole(user.id, r.id, on), { success: t('রোল হালনাগাদ হয়েছে', 'Role updated') }) }} /><span><span className="block font-semibold">{f.pick(r)}</span><span className="text-[0.95rem] text-muted-foreground">{f.pick(r, 'description')}</span></span></label></li>)}</ul>
-      <form className="mt-5 flex items-end gap-2" onSubmit={(e) => { e.preventDefault(); const form = e.currentTarget; const p = String(new FormData(form).get('p')); run(() => resetUserPassword(user.id, p), { success: t('নতুন পাসওয়ার্ড চালু হয়েছে', 'New password is active'), onSuccess: () => form.reset() }) }}><Field label={t('নতুন পাসওয়ার্ড দিন', 'Set a new password')} className="flex-1">{(p) => <Input {...p} name="p" minLength={10} required autoComplete="off" />}</Field><Button type="submit" variant="outline" disabled={pending}>{t('বদলান', 'Reset')}</Button></form>
+      {canResetPassword && <form className="mt-5 flex items-end gap-2" onSubmit={(e) => { e.preventDefault(); const form = e.currentTarget; const p = String(new FormData(form).get('p')); run(() => resetUserPassword(user.id, p), { success: t('নতুন পাসওয়ার্ড চালু হয়েছে', 'New password is active'), onSuccess: () => form.reset() }) }}><Field label={t('নতুন পাসওয়ার্ড দিন', 'Set a new password')} className="flex-1">{(p) => <Input {...p} name="p" minLength={10} required autoComplete="off" />}</Field><Button type="submit" variant="outline" disabled={pending}>{t('বদলান', 'Reset')}</Button></form>}
       {!user.self && <Button className="mt-4" variant={user.active ? 'danger' : 'primary'} disabled={pending} onClick={() => run(() => setUserActive(user.id, !user.active), { success: t('হালনাগাদ হয়েছে', 'Updated') })}>{user.active ? t('অ্যাকাউন্ট বন্ধ করুন', 'Disable account') : t('অ্যাকাউন্ট চালু করুন', 'Enable account')}</Button>}
     </Dialog>
   )

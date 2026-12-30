@@ -14,6 +14,7 @@ export function LoginForm({ next, demo }: { next: string | null; demo: boolean }
     setError('')
     const r = await login(id, password)
     if (!r.ok) { setError(r.error); return }
+    if (r.data?.passwordChangeRequired) { router.push('/change-password'); router.refresh(); return }
     router.push(next ?? (r.data?.staff ? '/admin' : '/portal')); router.refresh()
   })
   const submit = (e: FormEvent<HTMLFormElement>) => { e.preventDefault(); const d = new FormData(e.currentTarget); signIn(String(d.get('id')), String(d.get('password'))) }

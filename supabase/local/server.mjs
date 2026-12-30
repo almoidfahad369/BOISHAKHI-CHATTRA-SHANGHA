@@ -35,15 +35,17 @@ const identify = (req) => {
   if (!key || key === 'local-anon-key') return { role: 'anon' }
   return verify(key) ?? { role: 'anon', invalid: true }
 }
+const asRequestRole = (who, fn) => asRole(db, who.role, who.sub, fn, who.session_id ?? '')
 
 // ---------- helpers ----------
 const ident = (v) => { if (!/^[a-z_][a-z0-9_]*$/i.test(v)) throw Object.assign(new Error(`bad identifier ${v}`), { code: '42601' }); return `"${v}"` }
 const readBody = (req) => new Promise((ok, no) => { const c = []; req.on('data', (d) => c.push(d)); req.on('end', () => ok(Buffer.concat(c))); req.on('error', no) })
 const json = (res, status, body, headers = {}) => { res.writeHead(status, { 'content-type': 'application/json; charset=utf-8', ...headers }); res.end(body === undefined ? '' : JSON.stringify(body)) }
-const userJson = (u) => ({ id: u.id, aud: 'authenticated', role: 'authenticated', email: u.email, user_metadata: u.raw_user_meta_data, app_metadata: { provider: 'email' }, identities: [], created_at: u.created_at })
+const userJson = (u) => ({ id: u.id, aud: 'authenticated', role: 'authenticated', email: u.email, user_metadata: u.raw_user_meta_data, app_metadata: { provider: 'email', ...(u.raw_app_meta_data ?? {}) }, identities: [], created_at: u.created_at })
 
 async function session(user) {
   const refresh_token = randomUUID()
+  await db.query('insert into auth.sessions (id, user_id) values ($1, $2)', [refresh_token, user.id])
   await db.query('insert into auth.refresh_tokens (token, user_id) values ($1, $2)', [refresh_token, user.id])
   const exp = Math.floor(Date.now() / 1000) + 3600
   return { access_token: sign({ sub: user.id, role: 'authenticated', aud: 'authenticated', email: user.email, exp, iat: exp - 3600, session_id: refresh_token }), token_type: 'bearer', expires_in: 3600, expires_at: exp, refresh_token, user: userJson(user) }
@@ -64,11 +66,25 @@ async function auth(req, res, path, url, who) {
   }
   if (path === 'user') {
     if (!who.sub) return json(res, 401, { code: 'no_authorization', msg: 'Unauthorized' })
-    if (req.method === 'PUT' && body.password) await db.query('update auth.users set encrypted_password = $1 where id = $2', [hashPassword(body.password), who.sub])
+    if (req.method === 'PUT' && body.password) {
+      await db.query('update auth.users set encrypted_password = $1 where id = $2', [hashPassword(body.password), who.sub])
+      await db.query('delete from auth.refresh_tokens where user_id = $1', [who.sub])
+      await db.query('delete from auth.sessions where user_id = $1', [who.sub])
+    }
     const u = await one('select * from auth.users where id = $1', [who.sub])
     return u ? json(res, 200, userJson(u)) : json(res, 403, { code: 'user_not_found', msg: 'User not found' })
   }
-  if (path === 'logout') { if (who.session_id) await db.query('delete from auth.refresh_tokens where token = $1', [who.session_id]); return json(res, 204) }
+  if (path === 'logout') {
+    const scope = url.searchParams.get('scope') ?? 'global'
+    if (scope === 'global' && who.sub) {
+      await db.query('delete from auth.refresh_tokens where user_id = $1', [who.sub])
+      await db.query('delete from auth.sessions where user_id = $1', [who.sub])
+    } else if (who.session_id) {
+      await db.query('delete from auth.refresh_tokens where token = $1', [who.session_id])
+      await db.query('delete from auth.sessions where id = $1', [who.session_id])
+    }
+    return json(res, 204)
+  }
   if (path === 'recover') { console.log(`[auth] password recovery requested for ${body.email}`); return json(res, 200, {}) }
   if (path.startsWith('admin/users')) {
     if (who.role !== 'service_role') return json(res, 403, { code: 'not_admin', msg: 'User not allowed' })
@@ -80,7 +96,12 @@ async function auth(req, res, path, url, who) {
     }
     if (req.method === 'DELETE') { await db.query('delete from auth.users where id = $1', [id]); return json(res, 200, {}) }
     if (req.method === 'PUT') {
-      if (body.password) await db.query('update auth.users set encrypted_password = $1 where id = $2', [hashPassword(body.password), id])
+      if (body.password) {
+        await db.query('update auth.users set encrypted_password = $1 where id = $2', [hashPassword(body.password), id])
+        await db.query('delete from auth.refresh_tokens where user_id = $1', [id])
+        await db.query('delete from auth.sessions where user_id = $1', [id])
+      }
+      if (body.app_metadata) await db.query('update auth.users set raw_app_meta_data = $1 where id = $2', [JSON.stringify(body.app_metadata), id])
       return json(res, 200, userJson(await one('select * from auth.users where id = $1', [id])))
     }
     if (id) { const u = await one('select * from auth.users where id = $1', [id]); return json(res, u ? 200 : 404, u ? userJson(u) : { msg: 'User not found' }) }
@@ -132,7 +153,7 @@ async function rest(req, res, path, url, who) {
       if (!type) throw Object.assign(new Error(`unknown argument ${k}`), { code: 'PGRST202' })
       args.push(Array.isArray(v) && type.endsWith('[]') ? `{${v.map((x) => JSON.stringify(String(x))).join(',')}}` : v !== null && typeof v === 'object' ? JSON.stringify(v) : v === null ? null : String(v)); return `${ident(k)} => $${args.length}::text::${type}`
     })
-    const out = await asRole(db, who.role, who.sub, (tx) => tx.query(`select to_jsonb(f) as value from public.${ident(fn)}(${list.join(', ')}) f`, args))
+    const out = await asRequestRole(who, (tx) => tx.query(`select to_jsonb(f) as value from public.${ident(fn)}(${list.join(', ')}) f`, args))
     if (meta.proretset) return reply(out.rows.map((r) => r.value))
     if (meta.typname === 'void') return json(res, 204)
     return json(res, 200, out.rows[0]?.value ?? null)
@@ -145,7 +166,7 @@ async function rest(req, res, path, url, who) {
     const limit = url.searchParams.get('limit'); const offset = Number(url.searchParams.get('offset') ?? 0)
     if (limit) sql += ` limit ${Number(limit)}`
     if (offset) sql += ` offset ${offset}`
-    const { rows, total } = await asRole(db, who.role, who.sub, async (tx) => ({
+    const { rows, total } = await asRequestRole(who, async (tx) => ({
       total: prefer.includes('count=exact') ? (await tx.query(`select count(*)::int as n from ${table}${w}`, args)).rows[0].n : null,
       rows: req.method === 'HEAD' ? [] : (await tx.query(`select to_jsonb(x) as r from (${sql}) x`, args)).rows.map((r) => r.r),
     }))
@@ -169,7 +190,7 @@ async function rest(req, res, path, url, who) {
   else return json(res, 405, { message: 'method not allowed' })
   const wants = prefer.includes('return=representation')
   if (wants) sql += ` returning ${columns(url)}`
-  const out = await asRole(db, who.role, who.sub, async (tx) => (wants ? (await tx.query(`with x as (${sql}) select to_jsonb(x) as r from x`, args)).rows.map((r) => r.r) : (await tx.query(sql, args), [])))
+  const out = await asRequestRole(who, async (tx) => (wants ? (await tx.query(`with x as (${sql}) select to_jsonb(x) as r from x`, args)).rows.map((r) => r.r) : (await tx.query(sql, args), [])))
   return wants ? reply(out, req.method === 'POST' ? 201 : 200) : json(res, req.method === 'POST' ? 201 : 204)
 }
 
@@ -189,7 +210,7 @@ async function storage(req, res, path, url, who) {
     }
     if (parts[1] === 'sign') { const c = verify(url.searchParams.get('token')); return c?.url === parts.slice(2).join('/') ? send(parts[2], parts.slice(3).join('/')) : json(res, 400, { message: 'InvalidJWT' }) }
   }
-  const visible = (bucket, name) => asRole(db, who.role, who.sub, async (tx) => (await tx.query('select 1 from storage.objects where bucket_id = $1 and name = $2', [bucket, name])).rows.length > 0)
+  const visible = (bucket, name) => asRequestRole(who, async (tx) => (await tx.query('select 1 from storage.objects where bucket_id = $1 and name = $2', [bucket, name])).rows.length > 0)
   if (req.method === 'GET') {
     const [bucket, ...rest] = parts.slice(parts[1] === 'authenticated' ? 2 : 1); const name = rest.join('/')
     return (await visible(bucket, name)) ? send(bucket, name) : json(res, 400, { error: 'not_found', message: 'Object not found' })
@@ -211,10 +232,10 @@ async function storage(req, res, path, url, who) {
     if (!bucket) return json(res, 404, { message: 'Bucket not found' })
     if (data.length > bucket.file_size_limit) return json(res, 413, { message: 'The object exceeded the maximum allowed size' })
     if (!bucket.allowed_mime_types.includes(mime)) return json(res, 415, { message: `mime type ${mime} is not supported` })
-    await asRole(db, who.role, who.sub, (tx) => tx.query('insert into storage.objects (bucket_id, name, mime, data) values ($1, $2, $3, $4)', [parts[1], name, mime, data]))
+    await asRequestRole(who, (tx) => tx.query('insert into storage.objects (bucket_id, name, mime, data) values ($1, $2, $3, $4)', [parts[1], name, mime, data]))
     return json(res, 200, { Key: `${parts[1]}/${name}`, Id: randomUUID() })
   }
-  if (req.method === 'DELETE') { const { prefixes } = JSON.parse((await readBody(req)).toString()); await asRole(db, who.role, who.sub, (tx) => tx.query('delete from storage.objects where bucket_id = $1 and name = any($2)', [parts[1], prefixes])); return json(res, 200, []) }
+  if (req.method === 'DELETE') { const { prefixes } = JSON.parse((await readBody(req)).toString()); await asRequestRole(who, (tx) => tx.query('delete from storage.objects where bucket_id = $1 and name = any($2)', [parts[1], prefixes])); return json(res, 200, []) }
   return json(res, 404, { message: 'not found' })
 }
 

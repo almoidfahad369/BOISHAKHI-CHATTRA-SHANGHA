@@ -27,9 +27,9 @@ export async function createDatabase(dataDir) {
 }
 
 /** Runs fn in a transaction as a Postgres role, exactly like PostgREST does. */
-export const asRole = (db, role, sub, fn) =>
+export const asRole = (db, role, sub, fn, sessionId = '') =>
   db.transaction(async (tx) => {
-    await tx.query("select set_config('request.jwt.claim.sub', $1, true), set_config('request.jwt.claim.role', $2, true)", [sub ?? '', role])
+    await tx.query("select set_config('request.jwt.claim.sub', $1, true), set_config('request.jwt.claim.role', $2, true), set_config('request.jwt.claim.session_id', $3, true)", [sub ?? '', role, sessionId])
     await tx.exec(`set local role ${role}`)
     return fn(tx)
   })
