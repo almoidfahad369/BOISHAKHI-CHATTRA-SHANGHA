@@ -12,11 +12,12 @@ export function passwordChangeRequired(metadata: unknown): boolean {
   return typeof metadata === 'object' && metadata !== null && (metadata as Record<string, unknown>)[FORCE_PASSWORD_CHANGE] === true
 }
 
-/** Preserve all other app metadata while setting or clearing the forced-change flag. */
+/** Preserve other metadata and explicitly set the flag for both merge and replace updates. */
 export function withPasswordChangeRequired(metadata: unknown, required: boolean): Record<string, unknown> {
   const next: Record<string, unknown> = typeof metadata === 'object' && metadata !== null ? { ...(metadata as Record<string, unknown>) } : {}
-  if (required) next[FORCE_PASSWORD_CHANGE] = true
-  else delete next[FORCE_PASSWORD_CHANGE]
+  // Auth metadata updates may merge with existing JSON. Omitting the key would
+  // leave an existing true value intact, so always write the boolean value.
+  next[FORCE_PASSWORD_CHANGE] = required
   return next
 }
 

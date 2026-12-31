@@ -4,14 +4,22 @@ import { passwordChangeRequired, validatePasswordReset, withPasswordChangeRequir
 import { asRole, createAuthUser, createDatabase } from '../supabase/local/engine.mjs'
 
 describe('password security helpers', () => {
-  it('preserves other app metadata and clears the forced-change flag', () => {
+  it('preserves other app metadata and explicitly clears the forced-change flag', () => {
     const original = { provider: 'email', plan: 'free' }
     const forced = withPasswordChangeRequired(original, true)
     expect(forced).toEqual({ provider: 'email', plan: 'free', force_password_change: true })
     expect(passwordChangeRequired(forced)).toBe(true)
     expect(original).toEqual({ provider: 'email', plan: 'free' })
-    expect(withPasswordChangeRequired(forced, false)).toEqual(original)
-    expect(passwordChangeRequired(withPasswordChangeRequired(forced, false))).toBe(false)
+    const cleared = withPasswordChangeRequired(forced, false)
+    expect(cleared).toEqual({ provider: 'email', plan: 'free', force_password_change: false })
+    expect(passwordChangeRequired(cleared)).toBe(false)
+  })
+
+  it('clears a true flag even when Auth merges the metadata update', () => {
+    const existing = { provider: 'email', force_password_change: true }
+    const merged = { ...existing, ...withPasswordChangeRequired(existing, false) }
+    expect(merged.force_password_change).toBe(false)
+    expect(passwordChangeRequired(merged)).toBe(false)
   })
 
   it('validates length, confirmation and input types', () => {
