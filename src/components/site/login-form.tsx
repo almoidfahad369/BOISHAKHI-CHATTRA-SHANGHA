@@ -4,6 +4,7 @@ import { useRouter } from 'next/navigation'
 import { useState, useTransition, type FormEvent } from 'react'
 import { login } from '@/actions/auth'
 import { useI18n } from '@/components/i18n-provider'
+import { postLoginPath } from '@/lib/auth-redirect'
 import { Button } from '@/components/ui/button'
 import { Field, Input } from '@/components/ui/form'
 
@@ -15,7 +16,7 @@ export function LoginForm({ next, demo }: { next: string | null; demo: boolean }
     const r = await login(id, password)
     if (!r.ok) { setError(r.error); return }
     if (r.data?.passwordChangeRequired) { router.push('/change-password'); router.refresh(); return }
-    router.push(next ?? (r.data?.staff ? '/admin' : '/portal')); router.refresh()
+    router.push(postLoginPath(next, r.data?.staff === true)); router.refresh()
   })
   const submit = (e: FormEvent<HTMLFormElement>) => { e.preventDefault(); const d = new FormData(e.currentTarget); signIn(String(d.get('id')), String(d.get('password'))) }
   return (

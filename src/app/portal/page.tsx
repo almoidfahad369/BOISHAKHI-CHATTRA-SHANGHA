@@ -5,7 +5,7 @@ import { NoticeList } from '@/components/site/notice-list'
 import { Button } from '@/components/ui/button'
 import { Avatar, Badge, Empty, PageHead, Panel } from '@/components/ui/display'
 import { WorkflowSteps } from '@/components/workflow-steps'
-import { getAccess, getMyMember } from '@/lib/auth'
+import { getAccess, getMyMember, isStaff } from '@/lib/auth'
 import { getI18n } from '@/lib/i18n-server'
 import { TONE, label } from '@/lib/labels'
 import { getActive } from '@/lib/live/data'
@@ -15,7 +15,7 @@ import type { Row } from '@/lib/utils'
 
 export default async function Portal() {
   const [{ t, f }, access, member, client] = await Promise.all([getI18n(), getAccess(), getMyMember(), db()])
-  if (!member) return <Panel><Empty title={t('এই অ্যাকাউন্টের সাথে কোনো সদস্যপদ যুক্ত নেই', 'No membership is linked to this account')} action={<Button asChild><Link href="/admin">{t('অ্যাডমিন প্যানেল', 'Admin panel')}</Link></Button>}>{access?.full_name}</Empty></Panel>
+  if (!member) return <Panel><Empty title={t('এই অ্যাকাউন্টের সাথে কোনো সদস্যপদ যুক্ত নেই', 'No membership is linked to this account')} action={isStaff(access) ? <Button asChild><Link href="/admin">{t('অ্যাডমিন প্যানেল', 'Admin panel')}</Link></Button> : undefined}>{access?.full_name}</Empty></Panel>
   const { data: areas } = await client.from('areas').select('*').order('sort_order')
   const area = areas?.find((a) => a.id === member.area_id)
   if (member.verification_status !== 'approved' || !member.is_active) return (
